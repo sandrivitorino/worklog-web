@@ -1,21 +1,19 @@
 package com.worklog.worklog.config;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
-import java.time.ZoneId;
 
 /**
- * Relogio da aplicacao, sempre no fuso configurado (padrao: America/Sao_Paulo).
- * Assim "hoje" nao muda quando o servidor roda em UTC, e os testes podem usar um relogio fixo.
+ * Relogio da aplicacao em UTC. O fuso de cada pessoa entra so no UserClock.
+ * Ter o Clock como bean permite usar um relogio fixo nos testes.
  */
 @Configuration
 public class ClockConfig {
 
     @Bean
-    public Clock clock(@Value("${worklog.zone:America/Sao_Paulo}") String zone) {
-        return Clock.system(ZoneId.of(zone));
+    public Clock clock() {
+        return Clock.systemUTC();
     }
 }
