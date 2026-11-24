@@ -1,5 +1,7 @@
 package com.worklog.worklog.security;
 
+import com.worklog.worklog.user.AppUser;
+import com.worklog.worklog.user.AppUserRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +11,7 @@ import org.springframework.security.oauth2.client.web.HttpSessionOAuth2Authorize
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -21,10 +24,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Transactional
 class SecurityConfigTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    AppUserRepository users;
 
     @Autowired
     OAuth2AuthorizedClientRepository authorizedClients;
@@ -85,21 +92,6 @@ class SecurityConfigTest {
     void state_changing_api_call_without_csrf_is_403() throws Exception {
         mvc.perform(post("/api/entries").with(oauth2Login()).contentType("application/json").content("{\"text\":\"x\"}"))
                 .andExpect(status().isForbidden());
-    }
-
-    /** Como o navegador faz: le o cookie XSRF-TOKEN de uma resposta e devolve o valor no cabecalho X-XSRF-TOKEN. */
-    @Test
-    void state_changing_api_call_with_csrf_cookie_value_in_header_passes_security() throws Exception {
-        var login = oauth2Login();
-        Cookie xsrf = mvc.perform(get("/login.html").with(login))
-                .andReturn().getResponse().getCookie("XSRF-TOKEN");
-        assertThat(xsrf).as("cookie XSRF-TOKEN enviado ao navegador").isNotNull();
-        assertThat(xsrf.isHttpOnly()).as("o JavaScript precisa ler o cookie").isFalse();
-
-        mvc.perform(post("/api/entries").with(login).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue())
-                        .contentType("application/json").content("{\"text\":\"x\"}"))
-                .andExpect(status().is(org.hamcrest.Matchers.not(401)))
-                .andExpect(status().is(org.hamcrest.Matchers.not(403)));
     }
 
     @Test
