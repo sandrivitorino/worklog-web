@@ -1,6 +1,7 @@
 package com.worklog.worklog.entry;
 
 import com.worklog.worklog.config.UserClock;
+import com.worklog.worklog.summary.SummaryService;
 import com.worklog.worklog.user.AppUser;
 import com.worklog.worklog.web.ApiException;
 import org.springframework.http.HttpStatus;
@@ -20,11 +21,13 @@ public class EntryService {
     private final EntryRepository entries;
     private final UserClock userClock;
     private final Clock clock;
+    private final SummaryService summaries;
 
-    public EntryService(EntryRepository entries, UserClock userClock, Clock clock) {
+    public EntryService(EntryRepository entries, UserClock userClock, Clock clock, SummaryService summaries) {
         this.entries = entries;
         this.userClock = userClock;
         this.clock = clock;
+        this.summaries = summaries;
     }
 
     @Transactional
@@ -35,9 +38,11 @@ public class EntryService {
         var day = userClock.dayOf(u, now);
         if (entries.countByUserIdAndDay(u.getId(), day) >= MAX_PER_DAY) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "ENTRY_LIMIT",
-                    "Voce chegou ao limite de " + MAX_PER_DAY + " registros por dia.");
+                    "Você chegou ao limite de " + MAX_PER_DAY + " registros por dia.");
         }
-        return entries.save(new Entry(u.getId(), clean, now, day));
+        Entry saved = entries.save(new Entry(u.getId(), clean, now, day));
+        summaries.markAltered(u, day);
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -49,19 +54,24 @@ public class EntryService {
     public Entry edit(AppUser u, long id, String text) {
         String clean = validate(text);
         Entry entry = own(u, id);
-        entry.setText(clean);
+        if (!clean.equals(entry.getText())) {
+            entry.setText(clean);
+            summaries.markAltered(u, entry.getDay());
+        }
         return entry;
     }
 
     @Transactional
     public void delete(AppUser u, long id) {
-        entries.delete(own(u, id));
+        Entry entry = own(u, id);
+        entries.delete(entry);
+        summaries.markAltered(u, entry.getDay());
     }
 
     /** Registro de outra pessoa responde 404, igual a um id que nao existe: nao revela que ele existe. */
     private Entry own(AppUser u, long id) {
         return entries.findByIdAndUserId(id, u.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Registro nao encontrado."));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Registro não encontrado."));
     }
 
     private static String validate(String text) {

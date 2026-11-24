@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Import({EntryService.class, UserClock.class, EntryServiceTest.FixedClock.class})
+@org.springframework.test.context.bean.override.mockito.MockitoBean(types = com.worklog.worklog.summary.SummaryService.class)
 class EntryServiceTest {
 
     /** 02:30 UTC do dia 25 = 23:30 do dia 24 em Sao Paulo. */
