@@ -2,6 +2,7 @@ package com.worklog.worklog.web;
 
 import com.worklog.worklog.github.GitHubException;
 import com.worklog.worklog.github.InstallationRevokedException;
+import com.worklog.worklog.github.RepoUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InstallationRevokedException.class)
     ResponseEntity<ApiError> revoked(InstallationRevokedException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError("INSTALLATION_BROKEN", e.getMessage()));
+    }
+
+    @ExceptionHandler(RepoUnavailableException.class)
+    ResponseEntity<ApiError> repoGone(RepoUnavailableException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError("REPO_UNAVAILABLE", e.getMessage()));
     }
 
     @ExceptionHandler(GitHubException.class)

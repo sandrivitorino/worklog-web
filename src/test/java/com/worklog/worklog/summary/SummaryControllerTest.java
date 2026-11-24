@@ -121,6 +121,22 @@ class SummaryControllerTest {
     }
 
     @Test
+    void missing_repository_is_409_repo_unavailable() throws Exception {
+        mvc.perform(put("/api/summary/today").with(ana()).with(csrf())
+                .contentType("application/json").content("{\"text\":\"Meu resumo.\"}")).andExpect(status().isOk());
+        when(github.upsertFile(anyLong(), anyString(), any(), any()))
+                .thenThrow(new com.worklog.worklog.github.RepoUnavailableException("ana/logs", null));
+
+        mvc.perform(post("/api/summary/today/publish").with(ana()).with(csrf())
+                        .contentType("application/json").content("{\"confirmFirst\":true}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REPO_UNAVAILABLE"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("ana/logs")));
+
+        mvc.perform(get("/api/me").with(ana())).andExpect(jsonPath("$.installation").value("NO_REPO"));
+    }
+
+    @Test
     void invalid_mode_is_400() throws Exception {
         mvc.perform(post("/api/summary/today/generate").param("mode", "magic").with(ana()).with(csrf()))
                 .andExpect(status().isBadRequest());

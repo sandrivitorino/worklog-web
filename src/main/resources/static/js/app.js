@@ -220,7 +220,9 @@
     $('incl').checked = !!S.settings.includeEntries;
     var auto = $('auto');
     var times = [];
-    for (var h = 18; h <= 23; h++) ['00', '15', '30', '45'].forEach(function (mm) { times.push((h < 10 ? '0' : '') + h + ':' + mm); });
+    // ate 23:00 (o servidor recusa depois disso: o agendador pode atrasar e passar da meia-noite)
+    for (var h = 18; h <= 22; h++) ['00', '15', '30', '45'].forEach(function (mm) { times.push(h + ':' + mm); });
+    times.push('23:00');
     if (times.indexOf(S.settings.publishTime) < 0) times.unshift(S.settings.publishTime);
     if (!auto.options.length || auto.dataset.built !== times.join()) {
       auto.innerHTML = '<option value="">Desligado</option>' + times.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
@@ -356,7 +358,10 @@
       });
     }).catch(function (e) {
       if (e.code === 'FIRST_PUBLISH_CONFIRMATION_REQUIRED') { openConfirm(); return; }
-      if (e.code === 'INSTALLATION_BROKEN' || e.code === 'NO_INSTALLATION') { fail(e); return reload(['me']); }
+      if (e.code === 'INSTALLATION_BROKEN' || e.code === 'NO_INSTALLATION' || e.code === 'REPO_UNAVAILABLE') {
+        fail(e);
+        return reload(['me']).then(function () { return S.me.installation === 'NO_REPO' ? loadRepos() : null; });
+      }
       fail(e);
     }).then(function () { S.busy = false; render(true); });
   }

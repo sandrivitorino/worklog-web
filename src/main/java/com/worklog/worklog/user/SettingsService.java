@@ -14,6 +14,8 @@ import java.time.ZoneId;
 @Service
 public class SettingsService {
 
+    public static final LocalTime LATEST_PUBLISH_TIME = LocalTime.of(23, 0);
+
     private final AppUserRepository users;
     private final SummaryService summaries;
     private final UserClock userClock;
@@ -59,7 +61,12 @@ public class SettingsService {
         }
         LocalTime t = s.publishTime();
         if (t.getMinute() % 15 != 0 || t.getSecond() != 0 || t.getNano() != 0) {
-            throw invalid("Escolha um horário em intervalos de 15 minutos (ex.: 23:00, 23:15).");
+            throw invalid("Escolha um horário em intervalos de 15 minutos (ex.: 22:00, 22:15).");
+        }
+        // Ate 23:00: o agendador do GitHub atrasa as vezes, e uma execucao que passa da meia-noite
+        // ja cai no dia seguinte (o dia anterior nao seria publicado).
+        if (t.isAfter(LATEST_PUBLISH_TIME)) {
+            throw invalid("Escolha um horário até 23:00, para dar tempo de publicar antes da meia-noite.");
         }
     }
 

@@ -29,7 +29,8 @@ public class DailySummary {
     @Column(name = "dia", nullable = false)
     private LocalDate day;
 
-    @Column(length = 10000)
+    /** Cabe a lista simples do maior dia permitido (ver V2__summary_text_fits_plain_list.sql). */
+    @Column(length = SummaryService.MAX_TEXT)
     private String text;
 
     /** Temas separados por virgula ("oauth,github-apps"). */

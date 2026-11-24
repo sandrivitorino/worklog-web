@@ -145,6 +145,21 @@ class SummaryServiceTest {
         assertThat(quotaUsed()).isZero();
     }
 
+    /** Revisao final: 6 registros de 2000 caracteres ja passavam de 10.000 e a lista simples nao era salva. */
+    @Test
+    void plain_list_of_the_largest_allowed_day_is_saved_and_editable() {
+        for (int i = 0; i < 50; i++) {
+            entryService.add(ana, String.valueOf((char) ('a' + i % 26)).repeat(2000));
+        }
+
+        DailySummary s = service.generate(ana, true);
+        summaries.flush();
+
+        assertThat(summaries.findById(s.getId()).orElseThrow().getText()).hasSize(50 * 2002 + 49);
+        assertThat(service.edit(ana, s.getText() + " fim").getText()).endsWith(" fim");
+        summaries.flush();
+    }
+
     @Test
     void ai_failure_keeps_previous_draft_and_does_not_count() {
         entryService.add(ana, "li sobre OAuth");

@@ -9,6 +9,7 @@ import com.worklog.worklog.entry.EntryRepository;
 import com.worklog.worklog.github.CommitAuthor;
 import com.worklog.worklog.github.EntryLine;
 import com.worklog.worklog.github.GitHubAppClient;
+import com.worklog.worklog.github.GitHubException;
 import com.worklog.worklog.github.GithubInstallation;
 import com.worklog.worklog.github.InstallationRevokedException;
 import com.worklog.worklog.github.InstallationService;
@@ -16,6 +17,7 @@ import com.worklog.worklog.github.InstallationStatus;
 import com.worklog.worklog.github.PublicationDoc;
 import com.worklog.worklog.github.PublicationFormatter;
 import com.worklog.worklog.github.PublishResult;
+import com.worklog.worklog.github.RepoUnavailableException;
 import com.worklog.worklog.user.AppUser;
 import com.worklog.worklog.user.AppUserRepository;
 import com.worklog.worklog.web.ApiException;
@@ -42,7 +44,8 @@ import java.util.Optional;
 public class SummaryService {
 
     public static final int AI_QUOTA_PER_DAY = 3;
-    public static final int MAX_TEXT = 10000;
+    /** Igual a coluna daily_summary.text: a lista simples de 50 registros de 2000 caracteres cabe. */
+    public static final int MAX_TEXT = 120000;
 
     private final DailySummaryRepository summaries;
     private final AiUsageRepository usage;
@@ -81,10 +84,11 @@ public class SummaryService {
      * uma segunda chamada (clique duplo, ou o job ao mesmo tempo), ela espera; quando entra, ve o resumo ja
      * publicado e responde "ja estava em dia", sem um segundo commit.
      *
-     * Se o GitHub disser que a instalacao foi revogada, a instalacao e marcada como quebrada (por isso esse erro
-     * nao desfaz a transacao); o resumo e os registros nao mudam.
+     * Erros do GitHub nao desfazem a transacao: nada e gravado antes da chamada ao GitHub, e assim o que vem
+     * antes (por exemplo o rascunho gerado pelo job e a cota da IA) e o que vem no tratamento do erro (instalacao
+     * marcada como quebrada) ficam gravados. O resumo e os registros nao mudam.
      */
-    @Transactional(noRollbackFor = InstallationRevokedException.class)
+    @Transactional(noRollbackFor = GitHubException.class)
     public PublishOutcome publish(AppUser u, boolean confirmFirst) {
         LocalDate day = userClock.today(u);
         DailySummary summary = lockedSummary(u.getId(), day)
@@ -118,6 +122,9 @@ public class SummaryService {
                     new CommitAuthor(u.getLogin(), u.getNoreplyEmail()));
         } catch (InstallationRevokedException e) {
             installations.markBroken(u);
+            throw e;
+        } catch (RepoUnavailableException e) {
+            installations.clearRepo(u);
             throw e;
         }
 

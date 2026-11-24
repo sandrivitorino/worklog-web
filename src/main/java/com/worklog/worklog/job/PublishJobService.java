@@ -2,6 +2,7 @@ package com.worklog.worklog.job;
 
 import com.worklog.worklog.config.UserClock;
 import com.worklog.worklog.entry.EntryRepository;
+import com.worklog.worklog.github.GitHubException;
 import com.worklog.worklog.github.GithubInstallation;
 import com.worklog.worklog.github.InstallationRevokedException;
 import com.worklog.worklog.github.InstallationService;
@@ -84,6 +85,11 @@ public class PublishJobService {
         } catch (InstallationRevokedException e) {
             // publish ja marcou a instalacao como quebrada; retornar (em vez de lancar) deixa isso ser gravado.
             log.info("Instalacao revogada para a pessoa {}; marcada como quebrada", userId);
+            return Outcome.FAILED;
+        } catch (GitHubException e) {
+            // Retornar em vez de lancar grava o rascunho e a cota da IA: a proxima execucao so tenta publicar
+            // de novo, sem chamar o Gemini outra vez.
+            log.warn("Envio automatico falhou no GitHub para a pessoa {}: {}", userId, e.getClass().getSimpleName());
             return Outcome.FAILED;
         }
     }

@@ -116,7 +116,7 @@ class InstallationControllerTest {
 
     @Test
     void installed_callback_links_with_the_session_token_and_redirects_home() throws Exception {
-        when(github.listUserInstallationIds(SESSION_TOKEN)).thenReturn(List.of(42L));
+        when(github.listUserInstallations(SESSION_TOKEN)).thenReturn(List.of(new UserInstallation(42L, 10L)));
 
         mvc.perform(get("/github/installed").param("installation_id", "42").param("setup_action", "install").with(loggedAsAna()).with(tokenInSession()))
                 .andExpect(status().is3xxRedirection())
@@ -128,13 +128,13 @@ class InstallationControllerTest {
 
     @Test
     void installed_callback_with_forged_id_saves_nothing() throws Exception {
-        when(github.listUserInstallationIds(SESSION_TOKEN)).thenReturn(List.of(42L));
+        when(github.listUserInstallations(SESSION_TOKEN)).thenReturn(List.of(new UserInstallation(42L, 10L)));
 
         mvc.perform(get("/github/installed").param("installation_id", "999").param("setup_action", "install").with(loggedAsAna()).with(tokenInSession()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/?instalacao=erro"));
 
-        verify(github).listUserInstallationIds(SESSION_TOKEN); // recusado pela verificacao, nao por falta de token
+        verify(github).listUserInstallations(SESSION_TOKEN); // recusado pela verificacao, nao por falta de token
         assertThat(installations.findByUserId(ana.getId())).isEmpty();
     }
 
@@ -143,7 +143,7 @@ class InstallationControllerTest {
         mvc.perform(get("/github/installed").param("setup_action", "request").with(loggedAsAna()))
                 .andExpect(redirectedUrl("/"));
 
-        verify(github, never()).listUserInstallationIds(anyString());
+        verify(github, never()).listUserInstallations(anyString());
     }
 
     @Test

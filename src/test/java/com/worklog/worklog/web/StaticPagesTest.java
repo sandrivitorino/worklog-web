@@ -37,6 +37,15 @@ class StaticPagesTest {
                 .andExpect(content().string(containsString("Gemini")));
     }
 
+    /** Revisao final: a pagina nao pode prometer menos uso da IA do que o envio automatico faz. */
+    @Test
+    void privacy_page_says_auto_publish_uses_the_ai_when_there_is_no_summary() throws Exception {
+        // a pagina declara <meta charset="utf-8">; o MockMvc, sem charset no Content-Type, leria em ISO-8859-1
+        String html = mvc.perform(get("/privacidade.html")).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(html).contains("Com a publicação automática ligada");
+    }
+
     @Test
     void app_anonymous_redirects_to_login() throws Exception {
         mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login.html"));

@@ -176,6 +176,24 @@ class PublishJobServiceTest extends JobTestSupport {
         assertThat(installations.findByUserId(failing.getId()).orElseThrow().getStatus()).isEqualTo(InstallationStatus.ACTIVE);
     }
 
+    /**
+     * Revisao final: um erro do GitHub desfazia o rascunho e a cota, e a execucao seguinte chamava o Gemini
+     * de novo (ate ~24 vezes por dia, passando do limite de 3 que protege a cota gratuita compartilhada).
+     */
+    @Test
+    void github_failure_keeps_the_ai_draft_and_quota_so_gemini_is_called_once() {
+        AppUser u = person(1, SP, LocalTime.of(23, 0));
+        when(github.upsertFile(anyLong(), anyString(), any(), any())).thenThrow(new GitHubException("Falhou."));
+
+        job.runDue();
+        job.runDue();
+
+        verify(gemini, times(1)).gerarResumo(anyList());
+        assertThat(summaryOf(u).getText()).isEqualTo("Resumo da IA.");
+        assertThat(summaryOf(u).getStatus()).isEqualTo(SummaryStatus.DRAFT);
+        assertThat(usage.findAll()).singleElement().extracting(com.worklog.worklog.summary.AiUsage::getCount).isEqualTo(1);
+    }
+
     @Test
     void endpoint_returns_counts() throws Exception {
         person(1, SP, LocalTime.of(23, 0));

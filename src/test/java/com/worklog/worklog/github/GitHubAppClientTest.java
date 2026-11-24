@@ -184,12 +184,16 @@ class GitHubAppClientTest {
     }
 
     @Test
-    void lists_installations_visible_to_the_user_token() {
+    void lists_installations_visible_to_the_user_token_with_their_owner() {
         server.expect(requestTo(API + "/user/installations?per_page=100&page=1"))
                 .andExpect(header("Authorization", "Bearer gho_user"))
-                .andRespond(withSuccess("{\"total_count\":2,\"installations\":[{\"id\":42},{\"id\":43}]}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"total_count\":2,\"installations\":["
+                        + "{\"id\":42,\"account\":{\"id\":10,\"login\":\"ana\",\"type\":\"User\"}},"
+                        + "{\"id\":43,\"account\":{\"id\":900,\"login\":\"empresa\",\"type\":\"Organization\"}}]}",
+                        MediaType.APPLICATION_JSON));
 
-        assertThat(client.listUserInstallationIds("gho_user")).containsExactly(42L, 43L);
+        assertThat(client.listUserInstallations("gho_user")).containsExactly(
+                new UserInstallation(42L, 10L), new UserInstallation(43L, 900L));
     }
 
     // --- upsertFile ---
@@ -287,6 +291,20 @@ class GitHubAppClientTest {
         assertThatThrownBy(() -> client.upsertFile(INSTALLATION, "ana/meus-logs", DOC, AUTOR))
                 .isInstanceOf(GitHubException.class)
                 .isNotInstanceOf(InstallationRevokedException.class);
+        server.verify();
+    }
+
+    /** Revisao final: repositorio apagado, renomeado ou tirado da instalacao responde 404 no PUT. */
+    @Test
+    void put_404_means_the_repository_is_gone() {
+        expectToken();
+        expectBotLookup();
+        expectFileMissing();
+        server.expect(requestTo(FILE_URL)).andExpect(method(HttpMethod.PUT)).andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThatThrownBy(() -> client.upsertFile(INSTALLATION, "ana/meus-logs", DOC, AUTOR))
+                .isInstanceOf(RepoUnavailableException.class)
+                .hasMessageContaining("ana/meus-logs");
         server.verify();
     }
 

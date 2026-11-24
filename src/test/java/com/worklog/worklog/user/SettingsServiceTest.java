@@ -86,6 +86,18 @@ class SettingsServiceTest {
                 .satisfies(SettingsServiceTest::assertInvalid);
     }
 
+    /**
+     * Revisao final + decisao da autora: depois das 23:00, um atraso do agendador do GitHub joga a execucao
+     * para o dia seguinte e o dia anterior nunca seria publicado.
+     */
+    @Test
+    void rejects_publish_time_after_23_00() {
+        for (LocalTime late : new LocalTime[]{LocalTime.of(23, 15), LocalTime.of(23, 30), LocalTime.of(23, 45)}) {
+            assertThatThrownBy(() -> service.update(ana, new Settings("America/Sao_Paulo", late, true, false)))
+                    .satisfies(SettingsServiceTest::assertInvalid);
+        }
+    }
+
     @Test
     void accepts_23_00_and_persists_all_fields() {
         Settings novo = new Settings("Europe/Lisbon", LocalTime.of(23, 0), false, true);

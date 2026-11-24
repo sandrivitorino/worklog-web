@@ -54,7 +54,7 @@ class InstallationServiceTest {
 
     @Test
     void link_rejects_installation_not_in_users_list() {
-        when(github.listUserInstallationIds("gho_ana")).thenReturn(List.of(1L, 2L));
+        when(github.listUserInstallations("gho_ana")).thenReturn(List.of(mine(1L), mine(2L)));
 
         assertThatThrownBy(() -> service.link(ana, 999L, "gho_ana"))
                 .satisfies(e -> assertApiError(e, HttpStatus.FORBIDDEN, "INSTALLATION_NOT_YOURS"));
@@ -63,7 +63,7 @@ class InstallationServiceTest {
 
     @Test
     void link_saves_when_id_in_users_list() {
-        when(github.listUserInstallationIds("gho_ana")).thenReturn(List.of(1L, 42L));
+        when(github.listUserInstallations("gho_ana")).thenReturn(List.of(mine(1L), mine(42L)));
 
         service.link(ana, 42L, "gho_ana");
 
@@ -75,7 +75,7 @@ class InstallationServiceTest {
 
     @Test
     void relink_replaces_existing_row_and_resets_repo() {
-        when(github.listUserInstallationIds("gho_ana")).thenReturn(List.of(42L, 43L));
+        when(github.listUserInstallations("gho_ana")).thenReturn(List.of(mine(42L), mine(43L)));
         service.link(ana, 42L, "gho_ana");
         GithubInstallation first = service.of(ana).orElseThrow();
         first.setRepoFullName("ana/logs");
@@ -89,6 +89,20 @@ class InstallationServiceTest {
         assertThat(now.getInstallationId()).isEqualTo(43L);
         assertThat(now.getStatus()).isEqualTo(InstallationStatus.ACTIVE);
         assertThat(now.getRepoFullName()).isNull();
+    }
+
+    /** Revisao final + decisao da autora: so instalacoes da conta pessoal (organizacoes ficam de fora). */
+    @Test
+    void link_rejects_installation_owned_by_an_organization() {
+        when(github.listUserInstallations("gho_ana")).thenReturn(List.of(new UserInstallation(77L, 900L)));
+
+        assertThatThrownBy(() -> service.link(ana, 77L, "gho_ana"))
+                .satisfies(e -> assertApiError(e, HttpStatus.FORBIDDEN, "INSTALLATION_NOT_PERSONAL"));
+        assertThat(installations.count()).isZero();
+    }
+
+    private static UserInstallation mine(long id) {
+        return new UserInstallation(id, 10L);
     }
 
     @Test

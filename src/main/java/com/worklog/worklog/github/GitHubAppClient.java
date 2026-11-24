@@ -169,9 +169,13 @@ public class GitHubAppClient {
         }
     }
 
-    /** Ids das instalacoes que o token da propria pessoa enxerga (GET /user/installations). */
-    public List<Long> listUserInstallationIds(String userAccessToken) {
-        List<Long> ids = new ArrayList<>();
+    /**
+     * Instalacoes que o token da propria pessoa enxerga (GET /user/installations), com a conta dona de cada uma.
+     * A lista inclui instalacoes de organizacoes das quais ela participa; quem decide o que aceitar e o
+     * InstallationService.
+     */
+    public List<UserInstallation> listUserInstallations(String userAccessToken) {
+        List<UserInstallation> found = new ArrayList<>();
         try {
             for (int page = 1; ; page++) {
                 InstallationsPage body = rest.get()
@@ -180,9 +184,11 @@ public class GitHubAppClient {
                         .retrieve()
                         .body(InstallationsPage.class);
                 List<Installation> items = body == null || body.installations() == null ? List.of() : body.installations();
-                items.forEach(i -> ids.add(i.id()));
+                items.stream()
+                        .filter(i -> i.account() != null && i.account().id() != null)
+                        .forEach(i -> found.add(new UserInstallation(i.id(), i.account().id())));
                 if (items.size() < PAGE_SIZE) {
-                    return ids;
+                    return found;
                 }
             }
         } catch (RestClientException e) {
@@ -205,6 +211,9 @@ public class GitHubAppClient {
         try {
             return put(token, repo, doc, author, message, sha);
         } catch (RestClientResponseException e) {
+            if (e.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
+                throw repoGone(repoFullName, e);
+            }
             if (!e.getStatusCode().isSameCodeAs(HttpStatus.CONFLICT)) {
                 throw falha("publicar " + doc.path() + " em " + repoFullName, e);
             }
@@ -216,6 +225,11 @@ public class GitHubAppClient {
         String freshSha = currentSha(token, repo, doc.path());
         try {
             return put(token, repo, doc, author, message, freshSha);
+        } catch (RestClientResponseException e) {
+            if (e.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
+                throw repoGone(repoFullName, e);
+            }
+            throw falha("publicar " + doc.path() + " em " + repoFullName + " (segunda tentativa)", e);
         } catch (RestClientException e) {
             throw falha("publicar " + doc.path() + " em " + repoFullName + " (segunda tentativa)", e);
         }
@@ -311,6 +325,12 @@ public class GitHubAppClient {
         return null;
     }
 
+    /** 404 ao gravar: o token vale, mas o repositorio nao (apagado, renomeado ou fora da instalacao). */
+    private static RepoUnavailableException repoGone(String repoFullName, RestClientException e) {
+        log.warn("GitHub respondeu 404 ao gravar em {}: repositorio indisponivel", repoFullName);
+        return new RepoUnavailableException(repoFullName, e);
+    }
+
     private static GitHubException falha(String acao, RestClientException e) {
         // So o status vai para o log: corpo e cabecalhos podem conter dados sensiveis.
         String status = e instanceof RestClientResponseException r ? r.getStatusCode().toString() : e.getClass().getSimpleName();
@@ -339,7 +359,11 @@ public class GitHubAppClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Installation(long id) {
+    record Installation(long id, Account account) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Account(Long id) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

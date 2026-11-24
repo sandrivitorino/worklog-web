@@ -207,6 +207,25 @@ class PublishTest {
         assertThat(entryService.today(ana)).hasSize(1);
     }
 
+    /** Revisao final: o repositorio sumiu; a pessoa precisa escolher outro (estado NO_REPO), nada e perdido. */
+    @Test
+    void missing_repository_clears_the_choice_and_keeps_the_draft() {
+        draft("Hoje estudei OAuth.");
+        when(github.upsertFile(anyLong(), anyString(), any(), any()))
+                .thenThrow(new com.worklog.worklog.github.RepoUnavailableException("ana/logs", null));
+
+        assertThatThrownBy(() -> service.publish(ana, true))
+                .isInstanceOf(com.worklog.worklog.github.RepoUnavailableException.class);
+
+        GithubInstallation i = installations.findByUserId(ana.getId()).orElseThrow();
+        assertThat(i.getRepoFullName()).isNull();
+        assertThat(i.getStatus()).isEqualTo(InstallationStatus.ACTIVE);
+        DailySummary s = service.today(ana).orElseThrow();
+        assertThat(s.getStatus()).isEqualTo(SummaryStatus.DRAFT);
+        assertThat(s.getText()).isEqualTo("Hoje estudei OAuth.");
+        assertThat(reloaded().isFirstPublishConfirmed()).isFalse();
+    }
+
     @Test
     void broken_installation_is_409_installation_broken_without_calling_github() {
         draft("Hoje estudei OAuth.");

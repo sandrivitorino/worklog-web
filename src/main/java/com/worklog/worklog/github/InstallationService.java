@@ -14,7 +14,8 @@ import java.util.Optional;
  *
  * Regra de seguranca central: o installation_id chega como parametro de URL e pode ser forjado. Antes de
  * salvar, perguntamos ao GitHub (com o token da propria pessoa) quais instalacoes ela enxerga, e so aceitamos
- * um id dessa lista. O mesmo vale para o repositorio: ele precisa estar entre os da instalacao.
+ * um id dessa lista, instalado na conta pessoal dela. O mesmo vale para o repositorio: ele precisa estar entre
+ * os da instalacao.
  */
 @Service
 public class InstallationService {
@@ -29,10 +30,17 @@ public class InstallationService {
 
     @Transactional
     public void link(AppUser u, long installationId, String userAccessToken) {
-        List<Long> visible = github.listUserInstallationIds(userAccessToken);
-        if (!visible.contains(installationId)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "INSTALLATION_NOT_YOURS",
-                    "Essa instalação não pertence à sua conta do GitHub.");
+        UserInstallation found = github.listUserInstallations(userAccessToken).stream()
+                .filter(i -> i.id() == installationId)
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "INSTALLATION_NOT_YOURS",
+                        "Essa instalação não pertence à sua conta do GitHub."));
+        // So a conta pessoal: numa instalacao de organizacao, a pessoa poderia escolher um repositorio
+        // em que ela mesma nao pode escrever, e o Worklog faria commits la em nome dela.
+        if (found.accountId() != u.getGithubId()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "INSTALLATION_NOT_PERSONAL",
+                    "Por enquanto, o Worklog só funciona com repositórios da sua conta pessoal. "
+                            + "Instale o app na sua conta, não na de uma organização.");
         }
         GithubInstallation installation = installations.findByUserId(u.getId())
                 .orElseGet(() -> new GithubInstallation(u.getId(), installationId));
@@ -75,6 +83,14 @@ public class InstallationService {
     public void markBroken(AppUser u) {
         installations.findByUserId(u.getId()).ifPresent(i -> {
             i.setStatus(InstallationStatus.BROKEN);
+            installations.save(i);
+        });
+    }
+
+    /** O repositorio escolhido sumiu: volta ao estado "escolha o repositorio" (NO_REPO). */
+    public void clearRepo(AppUser u) {
+        installations.findByUserId(u.getId()).ifPresent(i -> {
+            i.setRepoFullName(null);
             installations.save(i);
         });
     }
