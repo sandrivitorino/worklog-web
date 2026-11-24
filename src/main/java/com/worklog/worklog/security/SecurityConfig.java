@@ -66,7 +66,7 @@ public class SecurityConfig {
                             toHome.onAuthenticationSuccess(request, response, authentication);
                         }))
                 .logout(logout -> logout
-                        .logoutSuccessUrl("/login.html")
+                        .logoutSuccessUrl("/login.html?logout")
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID"))
                 .exceptionHandling(ex -> ex
