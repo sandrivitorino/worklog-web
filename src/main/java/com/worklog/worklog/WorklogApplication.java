@@ -2,13 +2,14 @@ package com.worklog.worklog;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.scheduling.annotation.EnableAsync;
 
-@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class})
+@SpringBootApplication
+@EnableAsync
 public class WorklogApplication {
 
 	public static void main(String[] args) {
-        SpringApplication.run(WorklogApplication.class, args);
+		SpringApplication.run(WorklogApplication.class, args);
 	}
 
 }
