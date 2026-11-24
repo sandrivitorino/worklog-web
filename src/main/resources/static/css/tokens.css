@@ -1,0 +1,47 @@
+/* Cores, fontes e pecas comuns as paginas do Worklog. Tema claro por padrao; escuro com fundo #1F2020. */
+:root{
+  color-scheme:light;
+  --bg:#F3F5FB; --surface:#fff; --surface-2:#F6F8FD; --line:#DFE5F2; --text:#121A33; --muted:#5C6889;
+  --primary:#2F6BFF; --primary-ink:#fff; --primary-soft:#E6EDFF;
+  --ok:#12905A; --ok-soft:#DDF4E8; --warn:#9A5A07; --warn-soft:#FDEFD6; --danger:#C2334D;
+  --c0:#E3E8F4; --c1:#BFEBD4; --c2:#7FD7A9; --c3:#35B579; --c4:#128751;
+  --shadow:0 1px 2px rgba(18,26,51,.06),0 14px 34px rgba(18,26,51,.09);
+  --sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,Consolas,monospace;
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#1F2020; --surface:#2A2B2B; --surface-2:#323333; --line:#414343; --text:#EDEEEE; --muted:#A3A7A7;
+  --primary:#6B9BFF; --primary-ink:#0D1730; --primary-soft:#2C3A58;
+  --ok:#55D49A; --ok-soft:#24392F; --warn:#F2B35A; --warn-soft:#3D3322; --danger:#F07A8E;
+  --c0:#2F3131; --c1:#24523B; --c2:#2D7650; --c3:#3BA672; --c4:#55D49A;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important} /* o atributo hidden vence qualquer display do CSS */
+button,textarea,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.fill{fill:currentColor;stroke:none}
+
+.brand{display:flex;align-items:center;gap:10px;font:650 20px/1 var(--sans);letter-spacing:-.03em;text-decoration:none}
+.mark{display:grid;grid-template-columns:repeat(3,6px);gap:2px}
+.mark i{width:6px;height:6px;border-radius:2px;background:var(--c0)}
+.mark i:nth-child(2),.mark i:nth-child(4),.mark i:nth-child(8){background:var(--c2)}
+.mark i:nth-child(5),.mark i:nth-child(9){background:var(--c4)}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--muted)}
+.icon-btn:hover{color:var(--text);border-color:var(--muted)}
+#themeBtn .moon{display:none}
+[data-theme=dark] #themeBtn .moon{display:block}
+[data-theme=dark] #themeBtn .sun{display:none}
+
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 11px 3px 9px;border-radius:999px}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.sha{font:500 12px var(--mono);padding:2px 8px;border-radius:6px;background:var(--ok-soft);color:var(--ok)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}

@@ -1,0 +1,64 @@
+/* Pagina de entrada (de docs/mockup/login.html). */
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--text);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+
+.bar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;max-width:1220px;width:100%;margin:0 auto}
+
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:center;max-width:1220px;width:100%;margin:0 auto;padding:12px 28px 40px}
+
+.intro h1{margin:0;font:650 clamp(34px,4.6vw,56px)/1.04 var(--sans);letter-spacing:-.045em;max-width:15ch}
+.intro .lead{margin:18px 0 0;font-size:19px;line-height:1.55;color:var(--muted);max-width:44ch}
+
+.demo{margin-top:36px;max-width:460px}
+.demo ol{list-style:none;margin:0;padding:0 0 0 30px}
+.demo li{position:relative;padding:0 0 18px}
+.demo li::before{content:"";position:absolute;left:-23px;top:14px;bottom:-12px;width:2px;background:var(--line)}
+.demo li:last-child::before{display:none}
+.demo li::after{content:"";position:absolute;left:-29px;top:5px;width:13px;height:13px;border-radius:50%;background:var(--bg);border:3px solid var(--primary)}
+.demo .e{display:grid;grid-template-columns:auto 1fr;gap:12px;font-size:16px}
+.demo time{font:500 13px/25px var(--mono);color:var(--muted)}
+.demo p{margin:0}
+.demo .s::after{left:-30px;top:6px;width:15px;height:15px;border-radius:5px;border:0;background:var(--ok)}
+.demo .sbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-size:15px}
+.demo .sbox b{font-weight:600}
+.demo .pill{background:var(--ok-soft);color:var(--ok)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:34px;box-shadow:var(--shadow);max-width:460px;width:100%;justify-self:center}
+.card h2{margin:0;font:650 26px/1.2 var(--sans);letter-spacing:-.03em}
+.card .sub{margin:8px 0 24px;color:var(--muted)}
+.gh{width:100%;min-height:54px;border-radius:16px;border:0;background:var(--text);color:var(--bg);font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:12px;text-decoration:none}
+.gh svg{width:22px;height:22px}
+.gh:hover{filter:brightness(1.15)}
+.gh[aria-busy=true]{opacity:.7;cursor:progress}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:r .7s linear infinite;display:none}
+.gh[aria-busy=true] .spin{display:block}
+.gh[aria-busy=true] .logo{display:none}
+@keyframes r{to{transform:rotate(360deg)}}
+.facts{list-style:none;margin:26px 0 0;padding:22px 0 0;border-top:1px solid var(--line);display:grid;gap:14px}
+.facts li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45}
+.facts svg{color:var(--ok);margin-top:1px}
+.facts b{font-weight:600}
+.note{margin:22px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.note a{color:var(--text);text-underline-offset:3px}
+.alert{margin:0 0 18px;padding:12px 14px;border-radius:14px;background:var(--warn-soft);color:var(--warn);font-size:14.5px}
+
+footer{padding:0 28px 22px;max-width:1220px;width:100%;margin:0 auto;color:var(--muted);font-size:13.5px;display:flex;gap:18px;flex-wrap:wrap}
+footer a{min-height:44px;display:inline-flex;align-items:center}
+
+/* pagina de privacidade usa a mesma base */
+.doc{max-width:720px;width:100%;margin:0 auto;padding:8px 28px 48px}
+.doc h1{font:650 clamp(30px,4vw,42px)/1.1 var(--sans);letter-spacing:-.04em;margin:8px 0 18px}
+.doc h2{font:650 20px/1.3 var(--sans);letter-spacing:-.02em;margin:28px 0 8px}
+.doc p,.doc li{color:var(--text);font-size:16.5px;line-height:1.65}
+.doc ul{padding-left:22px}
+.doc .muted{color:var(--muted)}
+
+@media (max-width:899px){
+  .bar{padding:14px 20px}
+  main{grid-template-columns:minmax(0,1fr);gap:28px;padding:4px 20px 32px;align-items:start}
+  .intro .lead{font-size:17px}
+  .demo{display:none}
+  .card{padding:24px;border-radius:24px;max-width:none}
+  footer{padding:0 20px 20px}
+  .doc{padding:4px 20px 40px}
+}
