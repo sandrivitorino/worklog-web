@@ -153,6 +153,30 @@ public class SummaryService {
 
     @Transactional
     public DailySummary generate(AppUser u, boolean plainList) {
+        return doGenerate(u, plainList);
+    }
+
+    /**
+     * Usado pelo job: garante um rascunho para hoje. Se ja existe texto (inclusive editado pela pessoa), fica.
+     * Senao tenta a IA e, se ela falhar ou a cota acabar, usa a lista simples. A troca acontece aqui dentro
+     * (chamada interna, sem passar pelo proxy transacional), entao a falha da IA nao marca a transacao
+     * do job para ser desfeita.
+     */
+    @Transactional
+    public void ensureDraftForJob(AppUser u) {
+        boolean hasText = summaries.findByUserIdAndDay(u.getId(), userClock.today(u))
+                .map(s -> s.getText() != null && !s.getText().isBlank()).orElse(false);
+        if (hasText) {
+            return;
+        }
+        try {
+            doGenerate(u, false);
+        } catch (ApiException e) {
+            doGenerate(u, true);
+        }
+    }
+
+    private DailySummary doGenerate(AppUser u, boolean plainList) {
         LocalDate day = userClock.today(u);
         List<String> texts = entries.findByUserIdAndDayOrderByCreatedAtAscIdAsc(u.getId(), day).stream()
                 .map(Entry::getText).toList();
