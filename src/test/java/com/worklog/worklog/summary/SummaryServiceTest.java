@@ -37,7 +37,8 @@ import static org.mockito.Mockito.when;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
-@Import({SummaryService.class, EntryService.class, UserClock.class, SummaryServiceTest.FixedClock.class})
+@Import({SummaryService.class, EntryService.class, UserClock.class, SummaryServiceTest.FixedClock.class,
+        com.worklog.worklog.github.PublicationFormatter.class, com.worklog.worklog.github.InstallationService.class})
 class SummaryServiceTest {
 
     static final Instant AGORA = Instant.parse("2026-11-24T21:00:00Z"); // 18:00 em Sao Paulo
@@ -68,6 +69,9 @@ class SummaryServiceTest {
 
     @MockitoBean
     GeminiService gemini;
+
+    @MockitoBean
+    com.worklog.worklog.github.GitHubAppClient github;
 
     AppUser ana;
 

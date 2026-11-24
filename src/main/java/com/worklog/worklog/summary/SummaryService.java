@@ -6,13 +6,26 @@ import com.worklog.worklog.ai.GeminiService;
 import com.worklog.worklog.config.UserClock;
 import com.worklog.worklog.entry.Entry;
 import com.worklog.worklog.entry.EntryRepository;
+import com.worklog.worklog.github.CommitAuthor;
+import com.worklog.worklog.github.EntryLine;
+import com.worklog.worklog.github.GitHubAppClient;
+import com.worklog.worklog.github.GithubInstallation;
+import com.worklog.worklog.github.InstallationRevokedException;
+import com.worklog.worklog.github.InstallationService;
+import com.worklog.worklog.github.InstallationStatus;
+import com.worklog.worklog.github.PublicationDoc;
+import com.worklog.worklog.github.PublicationFormatter;
+import com.worklog.worklog.github.PublishResult;
 import com.worklog.worklog.user.AppUser;
+import com.worklog.worklog.user.AppUserRepository;
 import com.worklog.worklog.web.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -36,14 +49,106 @@ public class SummaryService {
     private final EntryRepository entries;
     private final GeminiService gemini;
     private final UserClock userClock;
+    private final PublicationFormatter formatter;
+    private final GitHubAppClient github;
+    private final InstallationService installations;
+    private final AppUserRepository users;
+    private final Clock clock;
 
     public SummaryService(DailySummaryRepository summaries, AiUsageRepository usage, EntryRepository entries,
-                          GeminiService gemini, UserClock userClock) {
+                          GeminiService gemini, UserClock userClock, PublicationFormatter formatter,
+                          GitHubAppClient github, InstallationService installations, AppUserRepository users,
+                          Clock clock) {
         this.summaries = summaries;
         this.usage = usage;
         this.entries = entries;
         this.gemini = gemini;
         this.userClock = userClock;
+        this.formatter = formatter;
+        this.github = github;
+        this.installations = installations;
+        this.users = users;
+        this.clock = clock;
+    }
+
+    public record PublishOutcome(String commitSha, boolean alreadyUpToDate) {
+    }
+
+    /**
+     * Publica o resumo de hoje no repositorio da pessoa.
+     *
+     * Tudo acontece numa transacao que segura a trava da linha do resumo (SELECT ... FOR UPDATE). Se chegar
+     * uma segunda chamada (clique duplo, ou o job ao mesmo tempo), ela espera; quando entra, ve o resumo ja
+     * publicado e responde "ja estava em dia", sem um segundo commit.
+     *
+     * Se o GitHub disser que a instalacao foi revogada, a instalacao e marcada como quebrada (por isso esse erro
+     * nao desfaz a transacao); o resumo e os registros nao mudam.
+     */
+    @Transactional(noRollbackFor = InstallationRevokedException.class)
+    public PublishOutcome publish(AppUser u, boolean confirmFirst) {
+        LocalDate day = userClock.today(u);
+        DailySummary summary = lockedSummary(u.getId(), day)
+                .filter(s -> s.getText() != null && !s.getText().isBlank())
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "NO_SUMMARY",
+                        "Gere ou escreva o resumo antes de publicar."));
+
+        if (summary.getStatus() == SummaryStatus.PUBLISHED && !summary.isAlteredAfterPublish()) {
+            return new PublishOutcome(summary.getCommitSha(), true);
+        }
+        if (!u.isFirstPublishConfirmed() && !confirmFirst) {
+            throw new ApiException(HttpStatus.CONFLICT, "FIRST_PUBLISH_CONFIRMATION_REQUIRED",
+                    "Confira a prévia e confirme a sua primeira publicação.");
+        }
+        GithubInstallation installation = installations.of(u)
+                .orElseThrow(() -> noInstallation());
+        if (installation.getStatus() == InstallationStatus.BROKEN) {
+            throw new ApiException(HttpStatus.CONFLICT, "INSTALLATION_BROKEN",
+                    "O Worklog perdeu o acesso ao seu repositório. Instale o app de novo e escolha o repositório.");
+        }
+        if (installation.getRepoFullName() == null) {
+            throw noInstallation();
+        }
+
+        List<EntryLine> lines = u.isIncludeEntries() ? entryLines(u, day) : List.of();
+        PublicationDoc doc = formatter.format(day, summary.getText(), themesOf(summary), lines);
+
+        PublishResult result;
+        try {
+            result = github.upsertFile(installation.getInstallationId(), installation.getRepoFullName(), doc,
+                    new CommitAuthor(u.getLogin(), u.getNoreplyEmail()));
+        } catch (InstallationRevokedException e) {
+            installations.markBroken(u);
+            throw e;
+        }
+
+        summary.setStatus(SummaryStatus.PUBLISHED);
+        summary.setCommitSha(result.commitSha());
+        summary.setPublishedAt(clock.instant());
+        summary.setAlteredAfterPublish(false);
+        summaries.save(summary);
+        if (!u.isFirstPublishConfirmed()) {
+            AppUser fresh = users.findById(u.getId()).orElseThrow();
+            fresh.setFirstPublishConfirmed(true);
+            u.setFirstPublishConfirmed(true);
+        }
+        return new PublishOutcome(result.commitSha(), false);
+    }
+
+    /** Ponto unico onde a linha e lida para publicar (com trava). */
+    private java.util.Optional<DailySummary> lockedSummary(Long userId, LocalDate day) {
+        return summaries.findByUserIdAndDayForUpdate(userId, day);
+    }
+
+    private List<EntryLine> entryLines(AppUser u, LocalDate day) {
+        ZoneId zone = ZoneId.of(u.getZone());
+        return entries.findByUserIdAndDayOrderByCreatedAtAscIdAsc(u.getId(), day).stream()
+                .map(e -> new EntryLine(e.getCreatedAt().atZone(zone).toLocalTime(), e.getText()))
+                .toList();
+    }
+
+    private static ApiException noInstallation() {
+        return new ApiException(HttpStatus.CONFLICT, "NO_INSTALLATION",
+                "Instale o Worklog no GitHub e escolha o repositório antes de publicar.");
     }
 
     @Transactional

@@ -48,6 +48,15 @@ public class SummaryController {
         return SummaryDto.of(s, summaries.quotaUsed(u));
     }
 
+    /** confirmFirst: a pessoa viu a previa e confirmou a primeira publicacao (exigido so na primeira vez). */
+    @PostMapping("/publish")
+    public SummaryService.PublishOutcome publish(@RequestBody(required = false) PublishBody body) {
+        return summaries.publish(currentUser.get(), body != null && body.confirmFirst());
+    }
+
     public record TextBody(String text) {
+    }
+
+    public record PublishBody(boolean confirmFirst) {
     }
 }
