@@ -32,7 +32,7 @@ public class InstallationService {
         List<Long> visible = github.listUserInstallationIds(userAccessToken);
         if (!visible.contains(installationId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "INSTALLATION_NOT_YOURS",
-                    "Essa instalacao nao pertence a sua conta do GitHub.");
+                    "Essa instalação não pertence à sua conta do GitHub.");
         }
         GithubInstallation installation = installations.findByUserId(u.getId())
                 .orElseGet(() -> new GithubInstallation(u.getId(), installationId));
@@ -60,7 +60,7 @@ public class InstallationService {
                 .filter(r -> r.equalsIgnoreCase(wanted))
                 .findFirst()
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "REPO_NOT_IN_INSTALLATION",
-                        "Esse repositorio nao esta liberado para o Worklog. Escolha um da lista."));
+                        "Esse repositório não está liberado para o Worklog. Escolha um da lista."));
         GithubInstallation installation = requireInstallation(u);
         installation.setRepoFullName(canonical);
         installation.setStatus(InstallationStatus.ACTIVE);
@@ -81,6 +81,6 @@ public class InstallationService {
 
     private GithubInstallation requireInstallation(AppUser u) {
         return of(u).orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "NO_INSTALLATION",
-                "Instale o Worklog no GitHub antes de escolher o repositorio."));
+                "Instale o Worklog no GitHub antes de escolher o repositório."));
     }
 }

@@ -81,14 +81,14 @@ public class GitHubAppClient {
                     .retrieve()
                     .body(TokenResponse.class);
             if (body == null || body.token() == null) {
-                throw new GitHubException("O GitHub nao devolveu o acesso ao repositorio. Tente novamente mais tarde.");
+                throw new GitHubException("O GitHub não devolveu o acesso ao repositório. Tente novamente mais tarde.");
             }
             return body.token();
         } catch (RestClientResponseException e) {
             if (e.getStatusCode().isSameCodeAs(HttpStatus.UNAUTHORIZED) || e.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
                 log.warn("GitHub recusou o token da instalacao {}: {}", installationId, e.getStatusCode());
                 throw new InstallationRevokedException(
-                        "O Worklog perdeu o acesso ao seu repositorio. Instale o app de novo e escolha o repositorio.", e);
+                        "O Worklog perdeu o acesso ao seu repositório. Instale o app de novo e escolha o repositório.", e);
             }
             throw falha("pedir o token da instalacao " + installationId, e);
         } catch (RestClientException e) {
@@ -113,7 +113,7 @@ public class GitHubAppClient {
             signer.update(signingInput.getBytes(StandardCharsets.US_ASCII));
             return signingInput + "." + base64Url(signer.sign());
         } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Nao foi possivel assinar o JWT do GitHub App.", e);
+            throw new IllegalStateException("Não foi possível assinar o JWT do GitHub App.", e);
         }
     }
 
@@ -130,7 +130,7 @@ public class GitHubAppClient {
     static PrivateKey parsePrivateKey(String pem) {
         String text = pem == null ? "" : pem.replace("\\n", "\n");
         if (text.contains("BEGIN RSA PRIVATE KEY")) {
-            throw new IllegalStateException("A chave do GitHub App esta em PKCS#1. Converta para PKCS#8 com: "
+            throw new IllegalStateException("A chave do GitHub App está em PKCS#1. Converta para PKCS#8 com: "
                     + "openssl pkcs8 -topk8 -nocrypt -in chave-do-github.pem -out chave-pkcs8.pem");
         }
         String base64 = text.replace("-----BEGIN PRIVATE KEY-----", "")
@@ -140,7 +140,7 @@ public class GitHubAppClient {
             byte[] der = Base64.getDecoder().decode(base64);
             return KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(der));
         } catch (IllegalArgumentException | GeneralSecurityException e) {
-            throw new IllegalStateException("A chave privada do GitHub App (GITHUB_APP_PRIVATE_KEY) e invalida. "
+            throw new IllegalStateException("A chave privada do GitHub App (GITHUB_APP_PRIVATE_KEY) é inválida. "
                     + "Ela precisa estar em PKCS#8 (openssl pkcs8 -topk8 -nocrypt).");
         }
     }
@@ -237,7 +237,7 @@ public class GitHubAppClient {
                 .retrieve()
                 .body(PutResponse.class);
         if (response == null || response.commit() == null) {
-            throw new GitHubException("O GitHub nao confirmou a publicacao. Confira o repositorio e tente de novo.");
+            throw new GitHubException("O GitHub não confirmou a publicação. Confira o repositório e tente de novo.");
         }
         return new PublishResult(response.commit().sha());
     }
@@ -281,7 +281,7 @@ public class GitHubAppClient {
     private static String[] splitRepo(String repoFullName) {
         String[] parts = repoFullName == null ? new String[0] : repoFullName.split("/", -1);
         if (parts.length != 2 || parts[0].isBlank() || parts[1].isBlank()) {
-            throw new IllegalArgumentException("Repositorio invalido: esperado \"dono/nome\".");
+            throw new IllegalArgumentException("Repositório inválido: esperado \"dono/nome\".");
         }
         return parts;
     }
@@ -315,7 +315,7 @@ public class GitHubAppClient {
         // So o status vai para o log: corpo e cabecalhos podem conter dados sensiveis.
         String status = e instanceof RestClientResponseException r ? r.getStatusCode().toString() : e.getClass().getSimpleName();
         log.warn("GitHub falhou ao {}: {}", acao, status);
-        return new GitHubException("Nao consegui publicar no GitHub agora. Tente novamente mais tarde.", e);
+        return new GitHubException("Não consegui publicar no GitHub agora. Tente novamente mais tarde.", e);
     }
 
     private static String base64Url(byte[] bytes) {

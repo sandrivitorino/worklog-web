@@ -26,10 +26,10 @@ public class GeminiService {
     static final int MAX_TEMAS = 5;
 
     private static final String PROMPT =
-            "Resuma as atividades abaixo em um unico paragrafo curto, profissional e direto, em portugues, "
-                    + "no campo \"resumo\". Nao de multiplas opcoes e nao use titulos. "
-                    + "No campo \"temas\", liste de 1 a 5 temas tecnicos curtos, em minusculas, "
-                    + "com hifen no lugar de espacos (ex.: \"oauth\", \"github-apps\").\n\n";
+            "Resuma as atividades abaixo em um único parágrafo curto, profissional e direto, em português, "
+                    + "no campo \"resumo\". Não dê múltiplas opções e não use títulos. "
+                    + "No campo \"temas\", liste de 1 a 5 temas técnicos curtos, em minúsculas, "
+                    + "com hífen no lugar de espaços (ex.: \"oauth\", \"github-apps\").\n\n";
 
     /**
      * Pede ao Gemini uma resposta em JSON com este formato. O modelo passa a devolver
@@ -89,10 +89,10 @@ public class GeminiService {
             if (e.getStatusCode().isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)) {
                 throw new AiSummaryException("Limite de uso da IA atingido. Tente novamente em alguns minutos.", e);
             }
-            throw new AiSummaryException("A IA nao conseguiu gerar o resumo agora. Tente novamente mais tarde.", e);
+            throw new AiSummaryException("A IA não conseguiu gerar o resumo agora. Tente novamente mais tarde.", e);
         } catch (RestClientException e) {
             log.warn("Falha ao chamar o Gemini: {}", e.getMessage());
-            throw new AiSummaryException("Nao foi possivel falar com a IA. Tente novamente mais tarde.", e);
+            throw new AiSummaryException("Não foi possível falar com a IA. Tente novamente mais tarde.", e);
         }
 
         return interpretar(extrairTexto(response));

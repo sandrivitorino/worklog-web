@@ -31,7 +31,7 @@ public class CurrentUser {
             throw new AuthenticationCredentialsNotFoundException("Login sem id do GitHub.");
         }
         return users.findByGithubId(githubId)
-                .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Pessoa nao encontrada."));
+                .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Pessoa não encontrada."));
     }
 
     static Long githubId(OAuth2User principal) {

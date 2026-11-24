@@ -40,12 +40,12 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiError> unreadable(HttpMessageNotReadableException e) {
-        return ResponseEntity.badRequest().body(new ApiError("BAD_REQUEST", "Pedido em formato invalido."));
+        return ResponseEntity.badRequest().body(new ApiError("BAD_REQUEST", "Pedido em formato inválido."));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<ApiError> illegalArgument(IllegalArgumentException e) {
         log.info("Pedido invalido: {}", e.getMessage());
-        return ResponseEntity.badRequest().body(new ApiError("BAD_REQUEST", "Pedido invalido."));
+        return ResponseEntity.badRequest().body(new ApiError("BAD_REQUEST", "Pedido inválido."));
     }
 }
