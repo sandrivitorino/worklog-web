@@ -22,7 +22,13 @@
 
 <main>
   <section class="intro">
-    <h1>Seu GitHub vazio mente.</h1>
+    <h1 class="headline">
+      <span class="sr">Seu GitHub vazio mente.</span>
+      <span class="swap" aria-hidden="true" data-first-ms="3000" data-every-ms="6000">
+        <span class="line a">Seu GitHub vazio mente.</span>
+        <span class="line b">Você não parou. Seu GitHub parou.</span>
+      </span>
+    </h1>
     <p class="lead">Dia de leitura, de aula e de estudo também é trabalho. Registre numa frase e o Worklog publica o resumo no seu repositório.</p>
 
     <div class="demo" aria-hidden="true">
@@ -60,6 +66,7 @@
   <a href="/privacidade.html">Privacidade</a>
 </footer>
 
+<script src="/js/headline.js"></script>
 <script>
 (function () {
   var go = document.getElementById('go');

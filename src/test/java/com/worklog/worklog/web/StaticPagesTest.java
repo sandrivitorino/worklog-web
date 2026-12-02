@@ -46,6 +46,51 @@ class StaticPagesTest {
         org.assertj.core.api.Assertions.assertThat(html).contains("Com a publicação automática ligada");
     }
 
+    private String utf8(String url) throws Exception {
+        // as paginas declaram <meta charset="utf-8">; sem charset no Content-Type o MockMvc leria em ISO-8859-1
+        return mvc.perform(get(url)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Tarefa 16: o titulo alterna entre duas frases, mas leitores de tela e buscadores leem um texto so.
+     * A copia animada e decorativa (aria-hidden) e as duas frases ficam no mesmo lugar: sem pulo de layout.
+     */
+    @Test
+    void login_headline_has_one_static_text_and_a_decorative_animated_copy() throws Exception {
+        String html = utf8("/login.html");
+
+        org.assertj.core.api.Assertions.assertThat(html)
+                .contains("<h1 class=\"headline\">")
+                .contains("<span class=\"sr\">Seu GitHub vazio mente.</span>")
+                .contains("<span class=\"swap\" aria-hidden=\"true\" data-first-ms=\"3000\" data-every-ms=\"6000\">")
+                .contains("<span class=\"line a\">Seu GitHub vazio mente.</span>")
+                .contains("<span class=\"line b\">Você não parou. Seu GitHub parou.</span>")
+                .contains("<script src=\"/js/headline.js\"></script>");
+        // a segunda frase so existe na copia decorativa
+        org.assertj.core.api.Assertions.assertThat(html.split("Você não parou\\. Seu GitHub parou\\.", -1)).hasSize(2);
+    }
+
+    @Test
+    void headline_css_reserves_the_longer_phrase_height_and_respects_reduced_motion() throws Exception {
+        String css = utf8("/css/login.css");
+
+        org.assertj.core.api.Assertions.assertThat(css)
+                .contains(".headline .swap{display:grid")
+                .contains(".headline .line{grid-area:1/1")
+                .containsPattern("@media \\(prefers-reduced-motion:reduce\\)\\{[^}]*\\.headline");
+    }
+
+    @Test
+    void headline_script_is_public_pauses_on_hover_and_focus_and_respects_reduced_motion() throws Exception {
+        String js = utf8("/js/headline.js");
+
+        org.assertj.core.api.Assertions.assertThat(js)
+                .contains("prefers-reduced-motion: reduce")
+                .contains("mouseenter").contains("mouseleave")
+                .contains("focusin").contains("focusout");
+    }
+
     @Test
     void app_anonymous_redirects_to_login() throws Exception {
         mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login.html"));

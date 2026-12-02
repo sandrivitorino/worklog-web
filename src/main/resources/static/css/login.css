@@ -9,6 +9,25 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);ga
 .intro h1{margin:0;font:650 clamp(34px,4.6vw,56px)/1.04 var(--sans);letter-spacing:-.045em;max-width:15ch}
 .intro .lead{margin:18px 0 0;font-size:19px;line-height:1.55;color:var(--muted);max-width:44ch}
 
+/*
+ * Titulo animado: a copia visivel (.swap, aria-hidden) alterna entre duas frases; leitores de tela leem so o .sr.
+ * As duas frases ocupam a mesma celula da grade, entao a altura reservada e a da mais longa: nada pula.
+ * Quem controla a troca e o js/headline.js, mudando data-phase entre "a" e "b".
+ */
+.headline .swap{display:grid}
+.headline .line{grid-area:1/1;transition:opacity .7s ease,transform .7s ease,filter .7s ease,visibility 0s 0s}
+.headline .line.b,
+.headline[data-phase=b] .line.a{opacity:0;transform:translateY(.18em);filter:blur(4px);visibility:hidden;
+  transition:opacity .7s ease,transform .7s ease,filter .7s ease,visibility 0s .7s}
+.headline[data-phase=b] .line.a{transform:translateY(-.18em)}
+.headline[data-phase=b] .line.b{opacity:1;transform:none;filter:none;visibility:visible;
+  transition:opacity .7s ease,transform .7s ease,filter .7s ease,visibility 0s 0s}
+@media (prefers-reduced-motion:reduce){
+  .headline .line{transition:none}
+  .headline .line.b{display:none}
+  .headline[data-phase=b] .line.a{opacity:1;transform:none;filter:none;visibility:visible}
+}
+
 .demo{margin-top:36px;max-width:460px}
 .demo ol{list-style:none;margin:0;padding:0 0 0 30px}
 .demo li{position:relative;padding:0 0 18px}
