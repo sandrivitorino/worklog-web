@@ -1,5 +1,5 @@
 # Sobe o Worklog e um Postgres local com um comando: docker compose up --build
-# Os segredos vem do arquivo .env (copie de .env.example).
+# Os segredos vêm do arquivo .env (copie de .env.example).
 services:
   postgres:
     image: postgres:17-alpine
