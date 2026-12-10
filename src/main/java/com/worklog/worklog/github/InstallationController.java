@@ -18,7 +18,6 @@ import org.springframework.web.servlet.view.RedirectView;
 
 import java.util.List;
 
-/** So traduz HTTP: as regras ficam no InstallationService. */
 @RestController
 public class InstallationController {
 
@@ -35,24 +34,24 @@ public class InstallationController {
         this.installUrl = "https://github.com/apps/" + slug + "/installations/new";
     }
 
-    /** "Setup URL" do GitHub App: o GitHub manda a pessoa para ca depois de instalar. */
+    /** "Setup URL" do GitHub App: o GitHub manda a pessoa para cá depois da instalação. */
     @GetMapping("/github/installed")
     public RedirectView installed(@RequestParam(name = "installation_id", required = false) Long installationId,
                                   @RequestParam(name = "setup_action", required = false) String setupAction,
-                                  // Token OAuth da pessoa, lido da sessao (nunca do banco)
+                                  // token OAuth da pessoa, lido da sessão
                                   @RegisteredOAuth2AuthorizedClient("github") OAuth2AuthorizedClient client) {
         if (installationId == null) {
             return new RedirectView("/");
         }
         if (client == null || client.getAccessToken() == null) {
-            log.info("Retorno da instalacao sem token de usuario na sessao");
+            log.info("Retorno da instalação sem token de usuário na sessão");
             return new RedirectView("/?instalacao=erro");
         }
         try {
             installations.link(currentUser.get(), installationId, client.getAccessToken().getTokenValue());
             return new RedirectView("/");
         } catch (ApiException | GitHubException e) {
-            log.info("Instalacao {} nao vinculada: {}", installationId, e.getMessage());
+            log.info("Instalação {} não vinculada: {}", installationId, e.getMessage());
             return new RedirectView("/?instalacao=erro");
         }
     }

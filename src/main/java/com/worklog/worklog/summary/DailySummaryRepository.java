@@ -13,10 +13,7 @@ public interface DailySummaryRepository extends JpaRepository<DailySummary, Long
 
     Optional<DailySummary> findByUserIdAndDay(Long userId, LocalDate day);
 
-    /**
-     * Le o resumo com SELECT ... FOR UPDATE: a linha fica travada ate o fim da transacao, e quem tentar
-     * ler do mesmo jeito espera. Usado para publicar (clique duplo e job nunca fazem dois commits).
-     */
+    /** SELECT ... FOR UPDATE: trava a linha até o fim da transação, para cada publicação gerar um commit só. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from DailySummary s where s.userId = :userId and s.day = :day")
     Optional<DailySummary> findByUserIdAndDayForUpdate(@Param("userId") long userId, @Param("day") LocalDate day);

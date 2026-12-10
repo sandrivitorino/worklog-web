@@ -20,12 +20,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.List;
 
 /**
- * Envio automatico. O GitHub Actions chama POST /internal/jobs/run a cada 15 minutos.
- *
- * Cada pessoa e tratada na sua propria transacao, que comeca travando a linha dela com
- * FOR UPDATE SKIP LOCKED: se duas execucoes rodarem juntas, a segunda pula quem a primeira ja pegou.
- * Dentro da trava, as condicoes sao conferidas de novo (alguem pode ter publicado nesse meio tempo).
- * A falha de uma pessoa nunca interrompe as outras.
+ * Envio automático, disparado pelo PublishScheduler (de dentro do app) e por POST /internal/jobs/run.
+ * Cada pessoa vai numa transação própria que começa travando a linha dela com FOR UPDATE SKIP LOCKED: duas
+ * execuções juntas nunca pegam a mesma pessoa. As condições são conferidas de novo dentro da trava, e a falha
+ * de uma pessoa não interrompe as outras.
  */
 @Service
 public class PublishJobService {
@@ -59,7 +57,7 @@ public class PublishJobService {
             try {
                 outcome = perUser.execute(status -> processOne(id));
             } catch (RuntimeException e) {
-                // So o tipo do erro vai para o log: mensagens de integracoes podem trazer detalhes sensiveis.
+                // Só o tipo do erro vai para o log: mensagens de integrações podem ter dados sensíveis.
                 log.warn("Envio automatico falhou para a pessoa {}: {}", id, e.getClass().getSimpleName());
                 outcome = Outcome.FAILED;
             }
@@ -77,18 +75,17 @@ public class PublishJobService {
     private Outcome processOne(long userId) {
         AppUser u = users.lockById(userId).orElse(null);
         if (u == null || !isDue(u)) {
-            return Outcome.SKIPPED; // outra execucao ja esta com esta pessoa, ou ainda nao e a hora
+            return Outcome.SKIPPED; // outra execução está com esta pessoa, ou ainda não é a hora
         }
         summaries.ensureDraftForJob(u);
         try {
             return summaries.publish(u, false).alreadyUpToDate() ? Outcome.SKIPPED : Outcome.PUBLISHED;
         } catch (InstallationRevokedException e) {
-            // publish ja marcou a instalacao como quebrada; retornar (em vez de lancar) deixa isso ser gravado.
-            log.info("Instalacao revogada para a pessoa {}; marcada como quebrada", userId);
+            // publish já marcou a instalação como quebrada; retornar em vez de lançar grava isso.
+            log.info("Instalação revogada para a pessoa {}; marcada como quebrada", userId);
             return Outcome.FAILED;
         } catch (GitHubException e) {
-            // Retornar em vez de lancar grava o rascunho e a cota da IA: a proxima execucao so tenta publicar
-            // de novo, sem chamar o Gemini outra vez.
+            // Retornar em vez de lançar grava o rascunho e a cota: a próxima execução não chama o Gemini de novo.
             log.warn("Envio automatico falhou no GitHub para a pessoa {}: {}", userId, e.getClass().getSimpleName());
             return Outcome.FAILED;
         }

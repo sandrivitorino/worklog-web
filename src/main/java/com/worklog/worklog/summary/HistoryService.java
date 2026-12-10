@@ -15,9 +15,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Historico das ultimas 10 semanas para o mapa da tela: quantos registros houve em cada dia e se o resumo
- * daquele dia foi publicado. A sequencia ("N dias seguidos") conta dias publicados sem interrupcao
- * ate ontem, mais hoje se hoje ja foi publicado (o dia de hoje ainda nao "quebrou" a sequencia).
+ * Últimas 10 semanas para o mapa da tela: registros por dia e se o dia foi publicado. A sequência conta os
+ * dias publicados seguidos até ontem, mais hoje se já foi publicado.
  */
 @Service
 public class HistoryService {

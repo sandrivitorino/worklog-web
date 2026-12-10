@@ -69,7 +69,7 @@ class InstallationControllerTest {
                         .clientId("cliente-falso").clientSecret("segredo-falso").build());
     }
 
-    /** Token OAuth da pessoa guardado na sessao, como fica depois do login real. */
+    /** Token OAuth da pessoa guardado na sessão, como fica depois do login real. */
     private static OAuth2ClientRequestPostProcessor tokenInSession() {
         return oauth2Client("github").accessToken(new OAuth2AccessToken(OAuth2AccessToken.TokenType.BEARER,
                 SESSION_TOKEN, Instant.now(), Instant.now().plusSeconds(3600)));
@@ -134,7 +134,7 @@ class InstallationControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/?instalacao=erro"));
 
-        verify(github).listUserInstallations(SESSION_TOKEN); // recusado pela verificacao, nao por falta de token
+        verify(github).listUserInstallations(SESSION_TOKEN); // recusado pela verificação, não por falta de token
         assertThat(installations.findByUserId(ana.getId())).isEmpty();
     }
 

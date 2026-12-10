@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-/** Toda consulta recebe o userId: ninguem le registros de outra pessoa. */
+/** Toda consulta é filtrada pelo userId. */
 public interface EntryRepository extends JpaRepository<Entry, Long> {
 
     List<Entry> findByUserIdAndDayOrderByCreatedAtAscIdAsc(Long userId, LocalDate day);

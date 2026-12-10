@@ -10,12 +10,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Vincula a instalacao do GitHub App a pessoa e guarda o repositorio escolhido.
- *
- * Regra de seguranca central: o installation_id chega como parametro de URL e pode ser forjado. Antes de
- * salvar, perguntamos ao GitHub (com o token da propria pessoa) quais instalacoes ela enxerga, e so aceitamos
- * um id dessa lista, instalado na conta pessoal dela. O mesmo vale para o repositorio: ele precisa estar entre
- * os da instalacao.
+ * Liga a instalação do GitHub App à pessoa e guarda o repositório escolhido. O installation_id chega pela URL
+ * e pode ser forjado: só é aceito se aparecer em GET /user/installations, consultado com o token da própria
+ * pessoa, e se a instalação for da conta pessoal dela. O repositório também precisa ser da instalação.
  */
 @Service
 public class InstallationService {
@@ -35,8 +32,7 @@ public class InstallationService {
                 .findFirst()
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "INSTALLATION_NOT_YOURS",
                         "Essa instalação não pertence à sua conta do GitHub."));
-        // So a conta pessoal: numa instalacao de organizacao, a pessoa poderia escolher um repositorio
-        // em que ela mesma nao pode escrever, e o Worklog faria commits la em nome dela.
+        // Só conta pessoal: numa organização, ela poderia escolher um repositório em que não pode escrever.
         if (found.accountId() != u.getGithubId()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "INSTALLATION_NOT_PERSONAL",
                     "Por enquanto, o Worklog só funciona com repositórios da sua conta pessoal. "
@@ -50,7 +46,7 @@ public class InstallationService {
         installations.save(installation);
     }
 
-    /** Repositorios que a instalacao enxerga. Se o GitHub disser que o acesso acabou, marca a instalacao como quebrada. */
+    /** Repositórios que a instalação enxerga. Se o acesso acabou, marca a instalação como quebrada. */
     public List<String> repos(AppUser u) {
         GithubInstallation installation = requireInstallation(u);
         try {
@@ -63,7 +59,7 @@ public class InstallationService {
 
     public void chooseRepo(AppUser u, String repoFullName) {
         String wanted = repoFullName == null ? "" : repoFullName.strip();
-        // Nomes de repositorio no GitHub nao diferenciam maiusculas; guardamos a grafia que o GitHub devolve.
+        // O GitHub não diferencia maiúsculas no nome; vale a grafia que ele devolve.
         String canonical = repos(u).stream()
                 .filter(r -> r.equalsIgnoreCase(wanted))
                 .findFirst()
@@ -79,7 +75,7 @@ public class InstallationService {
         return installations.findByUserId(u.getId());
     }
 
-    /** Chamado quando o GitHub recusa a instalacao (Review Focus 3). Registros e resumos nao sao tocados. */
+    /** O GitHub recusou a instalação. Registros e resumos ficam como estão. */
     public void markBroken(AppUser u) {
         installations.findByUserId(u.getId()).ifPresent(i -> {
             i.setStatus(InstallationStatus.BROKEN);
@@ -87,7 +83,7 @@ public class InstallationService {
         });
     }
 
-    /** O repositorio escolhido sumiu: volta ao estado "escolha o repositorio" (NO_REPO). */
+    /** O repositório escolhido sumiu: a pessoa volta a escolher (NO_REPO). */
     public void clearRepo(AppUser u) {
         installations.findByUserId(u.getId()).ifPresent(i -> {
             i.setRepoFullName(null);

@@ -29,10 +29,11 @@ flowchart LR
       S --> R[(PostgreSQL<br/>Flyway)]
       S --> G[GeminiService]
       S --> H[GitHubAppClient]
+      J[PublishScheduler<br/>a cada 5 min] --> S
     end
     G -->|JSON estruturado| Gemini[(Gemini API)]
     H -->|JWT do app → token de instalação ~1h| GH[(GitHub API)]
-    A[GitHub Actions<br/>a cada 15 min] -->|POST /internal/jobs/run<br/>X-Job-Secret| C
+    A[GitHub Actions<br/>a cada 15 min, opcional] -->|POST /internal/jobs/run<br/>X-Job-Secret| C
 ```
 
 Camadas: `controller` → `service` → `repository`. Controllers só traduzem HTTP; as regras ficam nos services.
@@ -41,7 +42,7 @@ Camadas: `controller` → `service` → `repository`. Controllers só traduzem H
 
 - **GitHub App, não OAuth App.** O token de um OAuth App costuma enxergar todos os repositórios e teria de ser guardado por muito tempo. Com um GitHub App, a pessoa instala o app só no repositório de logs. A cada publicação, o servidor assina um JWT com a chave do app e troca por um token de instalação que dura cerca de 1 hora. **Nenhum token de longa duração é guardado.**
 - **O `installation_id` é verificado, nunca confiado.** Ele volta do GitHub como parâmetro de URL, que pode ser forjado. Antes de salvar, o servidor pergunta ao GitHub (`GET /user/installations`, com o token da própria pessoa) se aquele id é dela.
-- **Agendador externo (GitHub Actions).** Hospedagem gratuita dorme sem tráfego, e um `@Scheduled` interno não dispara com o app dormindo. O workflow chama o endpoint protegido a cada 15 minutos, o que também acorda o app.
+- **Dois gatilhos para o envio automático.** Enquanto o app está no ar, um `@Scheduled` interno procura publicações vencidas a cada 5 minutos. Como hospedagem gratuita costuma dormir sem tráfego, um workflow do GitHub Actions também chama o endpoint protegido a cada 15 minutos, o que acorda o app. Os dois podem coincidir: o job trava cada pessoa (`FOR UPDATE SKIP LOCKED`) e confere tudo de novo dentro da trava, então nunca publica duas vezes.
 - **PostgreSQL.** Os dados são relacionais e o desenho depende de recursos que o Postgres entrega bem: `UNIQUE(user_id, dia)`, `SELECT ... FOR UPDATE SKIP LOCKED` (duas execuções do job nunca publicam duas vezes), fusos e migrations com Flyway.
 - **O arquivo do dia é regenerado inteiro.** Em vez de ir acrescentando seções, cada publicação reescreve o arquivo a partir dos dados do dia (usando o `sha` atual). Publicar duas vezes nunca duplica texto. Se o arquivo mudou no GitHub no meio do caminho, o servidor busca o `sha` novo e tenta uma vez mais.
 - **Clique duplo = um commit.** A publicação trava a linha do resumo; a segunda chamada espera e encontra o resumo já publicado.
@@ -97,9 +98,15 @@ Testes: `./mvnw -B verify`. Os testes que precisam do Postgres real (restrição
 
 Variáveis de ambiente: veja `.env.example` (`DB_*`, `GITHUB_APP_*`, `WORKLOG_JOB_SECRET`, `GEMINI_API_KEY`; `PORT` vem da hospedagem). O `Dockerfile` gera uma imagem que roda como usuário sem privilégios.
 
-Envio automático (`.github/workflows/job.yml`): em **Settings › Secrets and variables › Actions**, crie a variável `APP_URL` e o segredo `JOB_SECRET` (o mesmo valor de `WORKLOG_JOB_SECRET`).
+Envio automático: o agendador interno vem ligado (`WORKLOG_SCHEDULER_ENABLED=true`). Se a hospedagem dorme sem tráfego, ligue também o workflow `.github/workflows/job.yml`: em **Settings › Secrets and variables › Actions**, crie a variável `APP_URL` e o segredo `JOB_SECRET` (o mesmo valor de `WORKLOG_JOB_SECRET`). Sem `APP_URL`, o workflow não roda.
 
-> **Atenção:** o GitHub **pausa workflows agendados depois de 60 dias sem atividade no repositório**, e execuções agendadas podem **atrasar** em horários de pico. Se o envio automático parar, reative o workflow na aba Actions. A publicação manual continua funcionando.
+> **Atenção:** o GitHub **pausa workflows agendados depois de 60 dias sem atividade no repositório**, e execuções agendadas podem **atrasar** em horários de pico. Em repositório **privado**, cada execução consome minutos do plano do Actions. A publicação manual continua funcionando em qualquer caso.
+
+## Histórico do projeto
+
+1. **Bot de Telegram (abril de 2026).** Uma ferramenta pessoal: o comando `/task` guardava o que eu tinha feito no dia num Postgres, o Gemini resumia e o bot publicava no GitHub. Funcionava só na minha máquina e tinha uma chave para cada serviço.
+2. **Serviço web (novembro de 2026).** Para outras pessoas usarem, o Telegram saiu e entrou uma interface própria, com login pelo GitHub, um GitHub App no lugar do token pessoal, limites de uso da IA e testes automatizados.
+3. **Bug do envio automático (dezembro de 2026).** Num teste com publicação às 18h, nada foi publicado e nenhum rascunho foi gerado. O envio automático só rodava quando o GitHub Actions chamava o app pela internet, e o app estava rodando só na minha máquina, fora do alcance dele. A correção foi um agendador dentro do próprio app, mantendo a chamada externa para hospedagens que dormem. O teste `PublishSchedulerTest` cobre esse caso.
 
 ## Privacidade
 

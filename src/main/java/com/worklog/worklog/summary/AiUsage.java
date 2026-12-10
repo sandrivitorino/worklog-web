@@ -10,7 +10,7 @@ import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/** Quantos resumos de IA a pessoa gerou num dia (limite diario). */
+/** Quantos resumos com IA a pessoa gerou num dia, para o limite diário. */
 @Entity
 @Table(name = "ai_usage")
 public class AiUsage {

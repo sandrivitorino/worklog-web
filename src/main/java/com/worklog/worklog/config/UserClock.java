@@ -9,10 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 
-/**
- * "Hoje" e "agora" no fuso de cada pessoa. O servidor pensa em UTC; quem decide o dia e o fuso dela.
- * Ex.: 23:30 em Sao Paulo ja e 02:30 do dia seguinte em UTC, mas o registro conta para o dia de Sao Paulo.
- */
+/** "Hoje" e "agora" no fuso da pessoa: 23:30 em São Paulo ainda é hoje, mesmo já sendo amanhã em UTC. */
 @Component
 public class UserClock {
 

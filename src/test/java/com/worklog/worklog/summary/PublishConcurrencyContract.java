@@ -30,7 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Review Focus 6: clique duplo em "Publicar" (ou o job e a pessoa ao mesmo tempo) gera um unico commit.
+ * Clique duplo em "Publicar" (ou o job e a pessoa ao mesmo tempo) gera um único commit.
  * Sem @Transactional no teste: cada thread precisa ver o que a outra gravou. Roda no H2 e no Postgres.
  */
 abstract class PublishConcurrencyContract {

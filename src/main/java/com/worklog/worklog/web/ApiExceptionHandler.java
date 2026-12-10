@@ -12,7 +12,7 @@ import org.springframework.security.authentication.AuthenticationCredentialsNotF
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** Traduz excecoes em respostas JSON padronizadas. Nenhum detalhe interno (stack trace, SQL) vai para a tela. */
+/** Converte exceções em respostas JSON padronizadas, sem expor detalhes internos. */
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
@@ -51,7 +51,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<ApiError> illegalArgument(IllegalArgumentException e) {
-        log.info("Pedido invalido: {}", e.getMessage());
+        log.info("Pedido inválido: {}", e.getMessage());
         return ResponseEntity.badRequest().body(new ApiError("BAD_REQUEST", "Pedido inválido."));
     }
 }

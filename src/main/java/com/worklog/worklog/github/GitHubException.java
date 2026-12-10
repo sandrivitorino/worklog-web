@@ -1,6 +1,6 @@
 package com.worklog.worklog.github;
 
-/** Lancada quando nao foi possivel publicar o log no GitHub. A mensagem pode ser mostrada ao usuario. */
+/** Falha ao falar com o GitHub. A mensagem pode ir direto para a tela. */
 public class GitHubException extends RuntimeException {
 
     public GitHubException(String message) {

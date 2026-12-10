@@ -72,7 +72,7 @@ class PublicationFormatterTest {
                 .startsWith("# Sábado, 7 de março de 2026\n");
     }
 
-    // Review Focus 1: texto do usuario nunca quebra o arquivo publicado.
+    // Texto do usuário nunca quebra o arquivo publicado.
 
     @Test
     void html_in_summary_and_entries_is_shown_literally() {

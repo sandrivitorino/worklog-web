@@ -87,7 +87,7 @@ class SettingsServiceTest {
     }
 
     /**
-     * Revisao final + decisao da autora: depois das 23:00, um atraso do agendador do GitHub joga a execucao
+     * Depois das 23:00, um atraso do agendador do GitHub joga a execução
      * para o dia seguinte e o dia anterior nunca seria publicado.
      */
     @Test

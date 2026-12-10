@@ -27,12 +27,12 @@ import java.time.LocalTime;
 import java.time.ZoneOffset;
 
 /**
- * Base dos testes do job: relogio fixo e dados gravados de verdade (sem @Transactional), porque o job
- * abre as proprias transacoes. Tudo e apagado depois de cada teste.
+ * Base dos testes do job: relógio fixo e dados gravados de verdade (sem @Transactional), porque o job
+ * abre as próprias transações. Tudo e apagado depois de cada teste.
  */
 abstract class JobTestSupport {
 
-    /** 02:30 UTC do dia 25 = 23:30 do dia 24 em Sao Paulo = 11:30 do dia 25 em Toquio. */
+    /** 02:30 UTC do dia 25 = 23:30 do dia 24 em São Paulo = 11:30 do dia 25 em Tóquio. */
     static final Instant AGORA = Instant.parse("2026-11-25T02:30:00Z");
 
     @TestConfiguration
@@ -77,7 +77,7 @@ abstract class JobTestSupport {
         users.deleteAll();
     }
 
-    /** Pessoa pronta para o envio automatico; os testes mudam so o que interessa. */
+    /** Pessoa pronta para o envio automático; os testes mudam só o que interessa. */
     AppUser person(long githubId, String zone, LocalTime publishTime) {
         AppUser u = new AppUser(githubId, "p" + githubId, githubId + "+p" + githubId + "@users.noreply.github.com");
         u.setZone(zone);

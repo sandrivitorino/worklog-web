@@ -50,7 +50,7 @@ class InstallationServiceTest {
         assertThat(((ApiException) e).getCode()).isEqualTo(code);
     }
 
-    // Seguranca: o installation_id vem da URL e pode ser forjado.
+    // Segurança: o installation_id vem da URL e pode ser forjado.
 
     @Test
     void link_rejects_installation_not_in_users_list() {
@@ -91,7 +91,7 @@ class InstallationServiceTest {
         assertThat(now.getRepoFullName()).isNull();
     }
 
-    /** Revisao final + decisao da autora: so instalacoes da conta pessoal (organizacoes ficam de fora). */
+    /** Só instalações da conta pessoal (organizações ficam de fora). */
     @Test
     void link_rejects_installation_owned_by_an_organization() {
         when(github.listUserInstallations("gho_ana")).thenReturn(List.of(new UserInstallation(77L, 900L)));
@@ -120,7 +120,7 @@ class InstallationServiceTest {
         linked(42L);
         when(github.listInstallationRepos(42L)).thenReturn(List.of("ana/Logs", "ana/outro"));
 
-        service.chooseRepo(ana, "ana/logs"); // nomes no GitHub nao diferenciam maiusculas
+        service.chooseRepo(ana, "ana/logs"); // nomes no GitHub não diferenciam maiúsculas
 
         assertThat(service.of(ana).orElseThrow().getRepoFullName()).isEqualTo("ana/Logs");
     }
@@ -131,7 +131,7 @@ class InstallationServiceTest {
                 .satisfies(e -> assertApiError(e, HttpStatus.CONFLICT, "NO_INSTALLATION"));
     }
 
-    // Review Focus 3: instalacao removida no GitHub.
+    // Instalação removida no GitHub.
 
     @Test
     void revoked_installation_is_marked_broken() {

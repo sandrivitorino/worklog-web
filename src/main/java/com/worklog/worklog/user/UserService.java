@@ -12,10 +12,7 @@ public class UserService {
         this.users = users;
     }
 
-    /**
-     * Chamado a cada login com GitHub. Cria a pessoa na primeira vez; nas outras, so atualiza o login
-     * (a pessoa pode ter trocado o nome de usuario no GitHub; o id nunca muda) e mantem as configuracoes.
-     */
+    /** Chamado a cada login. Cria a pessoa na primeira vez; depois só atualiza o login (o id do GitHub não muda). */
     @Transactional
     public AppUser upsertFromGitHub(long githubId, String login) {
         String noreply = githubId + "+" + login + "@users.noreply.github.com";

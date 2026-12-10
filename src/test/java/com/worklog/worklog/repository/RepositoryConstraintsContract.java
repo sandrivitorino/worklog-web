@@ -15,10 +15,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Casos que dependem das restricoes do banco (e nao do codigo Java).
+ * Casos que dependem das restrições do banco (e não do código Java).
  * Rodam no Postgres real (RepositoryConstraintsTest, com Docker) e no H2 (RepositoryConstraintsH2Test).
  */
-@Transactional // os testes moram aqui; sem isto o Spring nao abre a transacao de teste (que faz rollback no fim)
+@Transactional // os testes moram aqui; sem isto o Spring não abre a transação de teste (que faz rollback no fim)
 abstract class RepositoryConstraintsContract {
 
     private static final LocalDate DIA = LocalDate.of(2026, 11, 24);
@@ -57,7 +57,7 @@ abstract class RepositoryConstraintsContract {
     }
 
     @Test
-    void new_user_gets_spec_defaults() {
+    void new_user_gets_default_settings() {
         AppUser u = users.saveAndFlush(new AppUser(10L, "ana", "10+ana@users.noreply.github.com"));
         AppUser lido = users.findById(u.getId()).orElseThrow();
 

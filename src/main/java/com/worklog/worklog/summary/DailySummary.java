@@ -13,7 +13,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.time.LocalDate;
 
-/** O resumo de um dia de uma pessoa. O banco garante no maximo um por (pessoa, dia). */
+/** Resumo de um dia. O banco garante no máximo um por pessoa e dia. */
 @Entity
 @Table(name = "daily_summary",
         uniqueConstraints = @UniqueConstraint(name = "uk_daily_summary_user_dia", columnNames = {"user_id", "dia"}))
@@ -29,11 +29,11 @@ public class DailySummary {
     @Column(name = "dia", nullable = false)
     private LocalDate day;
 
-    /** Cabe a lista simples do maior dia permitido (ver V2__summary_text_fits_plain_list.sql). */
+    /** Cabe a lista simples do maior dia permitido (migration V2). */
     @Column(length = SummaryService.MAX_TEXT)
     private String text;
 
-    /** Temas separados por virgula ("oauth,github-apps"). */
+    /** Temas separados por vírgula ("oauth,github-apps"). */
     @Column(length = 500)
     private String themes;
 

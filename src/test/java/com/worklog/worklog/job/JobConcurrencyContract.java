@@ -22,7 +22,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Duas execucoes do agendador ao mesmo tempo publicam uma vez so. Roda no H2 e no Postgres. */
+/** Duas execuções do agendador ao mesmo tempo publicam uma vez só. Roda no H2 e no Postgres. */
 abstract class JobConcurrencyContract extends JobTestSupport {
 
     @Autowired
@@ -31,7 +31,7 @@ abstract class JobConcurrencyContract extends JobTestSupport {
     @Test
     void two_concurrent_runs_publish_once() throws Exception {
         person(1, "America/Sao_Paulo", LocalTime.of(23, 0));
-        when(gemini.gerarResumo(anyList())).thenReturn(new AiSummary("Resumo.", List.of()));
+        when(gemini.generateSummary(anyList())).thenReturn(new AiSummary("Resumo.", List.of()));
         when(github.upsertFile(anyLong(), anyString(), any(), any())).thenAnswer(inv -> {
             Thread.sleep(300);
             return new PublishResult("c1");

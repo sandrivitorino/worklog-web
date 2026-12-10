@@ -11,9 +11,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * "Apagar minha conta". O banco apaga em cascata (ON DELETE CASCADE) os registros, resumos, a instalacao
- * e o uso da IA. Os arquivos ja publicados no GitHub sao da pessoa e ficam la; o app pode ser
- * desinstalado nas configuracoes do GitHub.
+ * Apaga a conta. Registros, resumos, instalação e uso da IA saem junto (ON DELETE CASCADE).
+ * O que já foi publicado no GitHub é da pessoa e continua lá.
  */
 @RestController
 public class AccountController {
@@ -35,7 +34,7 @@ public class AccountController {
         request.logout();
         HttpSession session = request.getSession(false);
         if (session != null) {
-            session.invalidate(); // o token OAuth da sessao vai junto
+            session.invalidate(); // leva junto o token OAuth guardado na sessão
         }
     }
 }

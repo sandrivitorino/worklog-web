@@ -12,7 +12,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
-/** Registros do dia. Toda operacao recebe a pessoa logada e so enxerga os registros dela. */
 @Service
 public class EntryService {
 
@@ -34,7 +33,6 @@ public class EntryService {
     public Entry add(AppUser u, String text) {
         String clean = validate(text);
         Instant now = clock.instant();
-        // O dia e o do fuso da pessoa: 23:30 em Sao Paulo conta para hoje, mesmo ja sendo amanha em UTC.
         var day = userClock.dayOf(u, now);
         if (entries.countByUserIdAndDay(u.getId(), day) >= MAX_PER_DAY) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "ENTRY_LIMIT",
@@ -68,7 +66,7 @@ public class EntryService {
         summaries.markAltered(u, entry.getDay());
     }
 
-    /** Registro de outra pessoa responde 404, igual a um id que nao existe: nao revela que ele existe. */
+    /** Registro de outra pessoa responde 404, como se não existisse. */
     private Entry own(AppUser u, long id) {
         return entries.findByIdAndUserId(id, u.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Registro não encontrado."));

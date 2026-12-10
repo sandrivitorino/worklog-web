@@ -54,7 +54,7 @@ class PublishJobServiceTest extends JobTestSupport {
     @BeforeEach
     void stubs() {
         when(github.upsertFile(anyLong(), anyString(), any(), any())).thenReturn(new PublishResult("novo"));
-        when(gemini.gerarResumo(anyList())).thenReturn(new AiSummary("Resumo da IA.", List.of("tema")));
+        when(gemini.generateSummary(anyList())).thenReturn(new AiSummary("Resumo da IA.", List.of("tema")));
     }
 
     private DailySummary summaryOf(AppUser u) {
@@ -102,7 +102,7 @@ class PublishJobServiceTest extends JobTestSupport {
         ArgumentCaptor<PublicationDoc> doc = ArgumentCaptor.forClass(PublicationDoc.class);
         verify(github).upsertFile(anyLong(), anyString(), doc.capture(), any());
         assertThat(doc.getValue().content()).contains("Texto que ela editou.");
-        verify(gemini, never()).gerarResumo(anyList());
+        verify(gemini, never()).generateSummary(anyList());
         assertThat(summaryOf(u).isAlteredAfterPublish()).isFalse();
     }
 
@@ -119,7 +119,7 @@ class PublishJobServiceTest extends JobTestSupport {
     @Test
     void generates_plain_draft_when_ai_fails() {
         AppUser u = person(1, SP, LocalTime.of(23, 0));
-        when(gemini.gerarResumo(anyList())).thenThrow(new AiSummaryException("A IA devolveu uma resposta vazia."));
+        when(gemini.generateSummary(anyList())).thenThrow(new AiSummaryException("A IA devolveu uma resposta vazia."));
 
         JobResult result = job.runDue();
 
@@ -128,12 +128,11 @@ class PublishJobServiceTest extends JobTestSupport {
         assertThat(summaryOf(u).getStatus()).isEqualTo(SummaryStatus.PUBLISHED);
     }
 
-    // Review Focus 2
 
     @Test
     void due_check_uses_user_zone() {
-        person(1, SP, LocalTime.of(23, 0));                // 23:30 em Sao Paulo: na hora
-        person(2, "Asia/Tokyo", LocalTime.of(23, 0));      // 11:30 em Toquio: ainda nao
+        person(1, SP, LocalTime.of(23, 0));                // 23:30 em São Paulo: na hora
+        person(2, "Asia/Tokyo", LocalTime.of(23, 0));      // 11:30 em Tóquio: ainda não
 
         JobResult result = job.runDue();
 
@@ -142,7 +141,6 @@ class PublishJobServiceTest extends JobTestSupport {
         assertThat(result.published()).isEqualTo(1);
     }
 
-    // Review Focus 3
 
     @Test
     void revoked_installation_is_marked_broken_and_others_continue() {
@@ -177,8 +175,8 @@ class PublishJobServiceTest extends JobTestSupport {
     }
 
     /**
-     * Revisao final: um erro do GitHub desfazia o rascunho e a cota, e a execucao seguinte chamava o Gemini
-     * de novo (ate ~24 vezes por dia, passando do limite de 3 que protege a cota gratuita compartilhada).
+     * Um erro do GitHub desfazia o rascunho e a cota, e a execução seguinte chamava o Gemini
+     * de novo (até ~24 vezes por dia, passando do limite de 3 que protege a cota gratuita compartilhada).
      */
     @Test
     void github_failure_keeps_the_ai_draft_and_quota_so_gemini_is_called_once() {
@@ -188,7 +186,7 @@ class PublishJobServiceTest extends JobTestSupport {
         job.runDue();
         job.runDue();
 
-        verify(gemini, times(1)).gerarResumo(anyList());
+        verify(gemini, times(1)).generateSummary(anyList());
         assertThat(summaryOf(u).getText()).isEqualTo("Resumo da IA.");
         assertThat(summaryOf(u).getStatus()).isEqualTo(SummaryStatus.DRAFT);
         assertThat(usage.findAll()).singleElement().extracting(com.worklog.worklog.summary.AiUsage::getCount).isEqualTo(1);

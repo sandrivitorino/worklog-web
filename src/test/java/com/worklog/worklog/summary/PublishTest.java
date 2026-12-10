@@ -114,7 +114,7 @@ class PublishTest {
         assertThat(reloaded().isFirstPublishConfirmed()).isTrue();
 
         service.edit(ana, "Texto novo.");
-        service.publish(reloaded(), false); // depois da primeira, nao pede mais
+        service.publish(reloaded(), false); // depois da primeira, não pede mais
         verify(github, times(2)).upsertFile(anyLong(), anyString(), any(), any());
     }
 
@@ -190,7 +190,6 @@ class PublishTest {
                 .satisfies(e -> assertApiError(e, HttpStatus.CONFLICT, "NO_INSTALLATION"));
     }
 
-    // Review Focus 3
 
     @Test
     void revoked_installation_marks_broken_and_keeps_draft() {
@@ -207,7 +206,7 @@ class PublishTest {
         assertThat(entryService.today(ana)).hasSize(1);
     }
 
-    /** Revisao final: o repositorio sumiu; a pessoa precisa escolher outro (estado NO_REPO), nada e perdido. */
+    /** O repositório sumiu; a pessoa precisa escolher outro (estado NO_REPO), nada e perdido. */
     @Test
     void missing_repository_clears_the_choice_and_keeps_the_draft() {
         draft("Hoje estudei OAuth.");
@@ -238,7 +237,6 @@ class PublishTest {
         verify(github, never()).upsertFile(anyLong(), anyString(), any(), any());
     }
 
-    // Review Focus 4
 
     @Test
     void republish_after_edit_calls_upsert_again_with_new_text() {

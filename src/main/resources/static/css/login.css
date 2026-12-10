@@ -1,4 +1,4 @@
-/* Pagina de entrada (de docs/mockup/login.html). */
+/* Página de entrada. */
 html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--text);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 
@@ -10,8 +10,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);ga
 .intro .lead{margin:18px 0 0;font-size:19px;line-height:1.55;color:var(--muted);max-width:44ch}
 
 /*
- * Titulo animado: a copia visivel (.swap, aria-hidden) alterna entre duas frases; leitores de tela leem so o .sr.
- * As duas frases ocupam a mesma celula da grade, entao a altura reservada e a da mais longa: nada pula.
+ * Título animado: a cópia visível (.swap, aria-hidden) alterna entre duas frases; leitores de tela leem só o .sr.
+ * As duas frases ocupam a mesma celula da grade, então a altura reservada e a da mais longa: nada pula.
  * Quem controla a troca e o js/headline.js, mudando data-phase entre "a" e "b".
  */
 .headline .swap{display:grid}
@@ -64,7 +64,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);ga
 footer{padding:0 28px 22px;max-width:1220px;width:100%;margin:0 auto;color:var(--muted);font-size:13.5px;display:flex;gap:18px;flex-wrap:wrap}
 footer a{min-height:44px;display:inline-flex;align-items:center}
 
-/* pagina de privacidade usa a mesma base */
+/* página de privacidade usa a mesma base */
 .doc{max-width:720px;width:100%;margin:0 auto;padding:8px 28px 48px}
 .doc h1{font:650 clamp(30px,4vw,42px)/1.1 var(--sans);letter-spacing:-.04em;margin:8px 0 18px}
 .doc h2{font:650 20px/1.3 var(--sans);letter-spacing:-.02em;margin:28px 0 8px}

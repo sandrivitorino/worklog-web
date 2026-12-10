@@ -34,7 +34,7 @@ class GeminiServiceTest {
         service = new GeminiService(builder, "chave-teste", "modelo-teste");
     }
 
-    /** Monta a resposta do Gemini cujo primeiro "part" tem o texto dado (serializado, nao concatenado). */
+    /** Monta a resposta do Gemini cujo primeiro "part" tem o texto dado (serializado, não concatenado). */
     private static String respostaComTexto(String texto) {
         return JsonMapper.builder().build().writeValueAsString(Map.of(
                 "candidates", List.of(Map.of("content", Map.of("parts", List.of(Map.of("text", texto)))))));
@@ -57,7 +57,7 @@ class GeminiServiceTest {
                 .andRespond(withSuccess(respostaComTexto("{\"resumo\":\"Hoje estudei JPA.\",\"temas\":[\"jpa\"]}"),
                         MediaType.APPLICATION_JSON));
 
-        assertThat(service.gerarResumo(List.of("estudei JPA"))).isEqualTo(new AiSummary("Hoje estudei JPA.", List.of("jpa")));
+        assertThat(service.generateSummary(List.of("estudei JPA"))).isEqualTo(new AiSummary("Hoje estudei JPA.", List.of("jpa")));
         server.verify();
     }
 
@@ -66,7 +66,7 @@ class GeminiServiceTest {
         server.expect(requestTo(org.hamcrest.Matchers.not(containsString("chave-teste"))))
                 .andRespond(withSuccess(respostaComTexto("{\"resumo\":\"R.\",\"temas\":[]}"), MediaType.APPLICATION_JSON));
 
-        service.gerarResumo(List.of("x"));
+        service.generateSummary(List.of("x"));
         server.verify();
     }
 
@@ -74,54 +74,54 @@ class GeminiServiceTest {
     void resumoEhAparadoETemasSaoNormalizados() {
         responde("{\"resumo\":\"  Hoje estudei JPA.  \",\"temas\":[\" JPA \",\"Spring\",\"\",\"  \",\"a\",\"b\",\"c\",\"d\"]}");
 
-        AiSummary s = service.gerarResumo(List.of("x"));
+        AiSummary s = service.generateSummary(List.of("x"));
 
-        assertThat(s.resumo()).isEqualTo("Hoje estudei JPA.");
-        assertThat(s.temas()).containsExactly("jpa", "spring", "a", "b", "c");
+        assertThat(s.summary()).isEqualTo("Hoje estudei JPA.");
+        assertThat(s.themes()).containsExactly("jpa", "spring", "a", "b", "c");
     }
 
     @Test
     void temasAusentesViramListaVazia() {
         responde("{\"resumo\":\"Hoje estudei JPA.\"}");
 
-        assertThat(service.gerarResumo(List.of("x")).temas()).isEmpty();
+        assertThat(service.generateSummary(List.of("x")).themes()).isEmpty();
     }
 
     @Test
     void temasNulosViramListaVazia() {
         responde("{\"resumo\":\"Hoje estudei JPA.\",\"temas\":null}");
 
-        assertThat(service.gerarResumo(List.of("x")).temas()).isEmpty();
+        assertThat(service.generateSummary(List.of("x")).themes()).isEmpty();
     }
 
-    // Review Focus 5: a IA devolve lixo -> erro claro (o chamador oferece a lista simples).
+    // A IA devolve lixo -> erro claro (o chamador oferece a lista simples).
 
     @Test
     void textoQueNaoEhJsonEhErro() {
         responde("Claro! Aqui esta o seu resumo: hoje voce estudou JPA.");
 
-        assertThatThrownBy(() -> service.gerarResumo(List.of("x"))).isInstanceOf(AiSummaryException.class);
+        assertThatThrownBy(() -> service.generateSummary(List.of("x"))).isInstanceOf(AiSummaryException.class);
     }
 
     @Test
     void resumoEmBrancoEhErro() {
         responde("{\"resumo\":\"   \",\"temas\":[\"jpa\"]}");
 
-        assertThatThrownBy(() -> service.gerarResumo(List.of("x"))).isInstanceOf(AiSummaryException.class);
+        assertThatThrownBy(() -> service.generateSummary(List.of("x"))).isInstanceOf(AiSummaryException.class);
     }
 
     @Test
     void resumoAusenteEhErro() {
         responde("{\"temas\":[\"jpa\"]}");
 
-        assertThatThrownBy(() -> service.gerarResumo(List.of("x"))).isInstanceOf(AiSummaryException.class);
+        assertThatThrownBy(() -> service.generateSummary(List.of("x"))).isInstanceOf(AiSummaryException.class);
     }
 
     @Test
     void limiteAtingidoViraMensagemAmigavel() {
         server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
-        assertThatThrownBy(() -> service.gerarResumo(List.of("x")))
+        assertThatThrownBy(() -> service.generateSummary(List.of("x")))
                 .isInstanceOf(AiSummaryException.class)
                 .hasMessageContaining("Limite");
     }
@@ -130,6 +130,6 @@ class GeminiServiceTest {
     void respostaSemCandidatosEhErro() {
         server.expect(requestTo(URL)).andRespond(withSuccess("{\"candidates\":[]}", MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> service.gerarResumo(List.of("x"))).isInstanceOf(AiSummaryException.class);
+        assertThatThrownBy(() -> service.generateSummary(List.of("x"))).isInstanceOf(AiSummaryException.class);
     }
 }

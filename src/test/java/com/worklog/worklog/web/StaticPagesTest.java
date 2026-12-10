@@ -37,24 +37,24 @@ class StaticPagesTest {
                 .andExpect(content().string(containsString("Gemini")));
     }
 
-    /** Revisao final: a pagina nao pode prometer menos uso da IA do que o envio automatico faz. */
+    /** A página não pode prometer menos uso da IA do que o envio automático faz. */
     @Test
     void privacy_page_says_auto_publish_uses_the_ai_when_there_is_no_summary() throws Exception {
-        // a pagina declara <meta charset="utf-8">; o MockMvc, sem charset no Content-Type, leria em ISO-8859-1
+        // a página declara <meta charset="utf-8">; o MockMvc, sem charset no Content-Type, leria em ISO-8859-1
         String html = mvc.perform(get("/privacidade.html")).andReturn().getResponse()
                 .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         org.assertj.core.api.Assertions.assertThat(html).contains("Com a publicação automática ligada");
     }
 
     private String utf8(String url) throws Exception {
-        // as paginas declaram <meta charset="utf-8">; sem charset no Content-Type o MockMvc leria em ISO-8859-1
+        // as páginas declaram <meta charset="utf-8">; sem charset no Content-Type o MockMvc leria em ISO-8859-1
         return mvc.perform(get(url)).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
     }
 
     /**
-     * Tarefa 16: o titulo alterna entre duas frases, mas leitores de tela e buscadores leem um texto so.
-     * A copia animada e decorativa (aria-hidden) e as duas frases ficam no mesmo lugar: sem pulo de layout.
+     * O título alterna entre duas frases, mas leitores de tela e buscadores leem um texto só.
+     * A cópia animada e decorativa (aria-hidden) e as duas frases ficam no mesmo lugar: sem pulo de layout.
      */
     @Test
     void login_headline_has_one_static_text_and_a_decorative_animated_copy() throws Exception {
@@ -67,7 +67,7 @@ class StaticPagesTest {
                 .contains("<span class=\"line a\">Seu GitHub vazio mente.</span>")
                 .contains("<span class=\"line b\">Você não parou. Seu GitHub parou.</span>")
                 .contains("<script src=\"/js/headline.js\"></script>");
-        // a segunda frase so existe na copia decorativa
+        // a segunda frase só existe na cópia decorativa
         org.assertj.core.api.Assertions.assertThat(html.split("Você não parou\\. Seu GitHub parou\\.", -1)).hasSize(2);
     }
 

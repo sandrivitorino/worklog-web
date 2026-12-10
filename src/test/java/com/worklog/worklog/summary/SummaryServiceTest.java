@@ -41,7 +41,7 @@ import static org.mockito.Mockito.when;
         com.worklog.worklog.github.PublicationFormatter.class, com.worklog.worklog.github.InstallationService.class})
 class SummaryServiceTest {
 
-    static final Instant AGORA = Instant.parse("2026-11-24T21:00:00Z"); // 18:00 em Sao Paulo
+    static final Instant AGORA = Instant.parse("2026-11-24T21:00:00Z"); // 18:00 em São Paulo
     static final LocalDate HOJE = LocalDate.of(2026, 11, 24);
 
     @TestConfiguration
@@ -103,7 +103,7 @@ class SummaryServiceTest {
     void generate_ai_creates_draft_and_counts_usage() {
         entryService.add(ana, "li sobre OAuth");
         entryService.add(ana, "estudei GitHub Apps");
-        when(gemini.gerarResumo(List.of("li sobre OAuth", "estudei GitHub Apps")))
+        when(gemini.generateSummary(List.of("li sobre OAuth", "estudei GitHub Apps")))
                 .thenReturn(new AiSummary("Hoje estudei OAuth e GitHub Apps.", List.of("oauth", "github-apps")));
 
         DailySummary s = service.generate(ana, false);
@@ -118,7 +118,7 @@ class SummaryServiceTest {
     @Test
     void fourth_ai_generation_is_429_and_plain_still_works() {
         entryService.add(ana, "li sobre OAuth");
-        when(gemini.gerarResumo(anyList())).thenReturn(new AiSummary("Resumo.", List.of()));
+        when(gemini.generateSummary(anyList())).thenReturn(new AiSummary("Resumo.", List.of()));
         for (int i = 0; i < 3; i++) {
             service.generate(ana, false);
         }
@@ -141,11 +141,11 @@ class SummaryServiceTest {
 
         assertThat(s.getText()).isEqualTo("- li sobre OAuth\n- estudei GitHub Apps");
         assertThat(SummaryService.themesOf(s)).isEmpty();
-        verify(gemini, never()).gerarResumo(anyList());
+        verify(gemini, never()).generateSummary(anyList());
         assertThat(quotaUsed()).isZero();
     }
 
-    /** Revisao final: 6 registros de 2000 caracteres ja passavam de 10.000 e a lista simples nao era salva. */
+    /** 6 registros de 2000 caracteres já passavam de 10.000 e a lista simples não era salva. */
     @Test
     void plain_list_of_the_largest_allowed_day_is_saved_and_editable() {
         for (int i = 0; i < 50; i++) {
@@ -163,9 +163,9 @@ class SummaryServiceTest {
     @Test
     void ai_failure_keeps_previous_draft_and_does_not_count() {
         entryService.add(ana, "li sobre OAuth");
-        when(gemini.gerarResumo(anyList())).thenReturn(new AiSummary("Primeiro rascunho.", List.of("oauth")));
+        when(gemini.generateSummary(anyList())).thenReturn(new AiSummary("Primeiro rascunho.", List.of("oauth")));
         service.generate(ana, false);
-        when(gemini.gerarResumo(anyList())).thenThrow(new AiSummaryException("A IA devolveu uma resposta vazia."));
+        when(gemini.generateSummary(anyList())).thenThrow(new AiSummaryException("A IA devolveu uma resposta vazia."));
 
         assertThatThrownBy(() -> service.generate(ana, false))
                 .satisfies(e -> assertApiError(e, HttpStatus.SERVICE_UNAVAILABLE, "AI_UNAVAILABLE"));
@@ -182,13 +182,13 @@ class SummaryServiceTest {
                 .satisfies(e -> assertApiError(e, HttpStatus.CONFLICT, "NO_ENTRIES"));
         assertThatThrownBy(() -> service.generate(ana, true))
                 .satisfies(e -> assertApiError(e, HttpStatus.CONFLICT, "NO_ENTRIES"));
-        verify(gemini, never()).gerarResumo(anyList());
+        verify(gemini, never()).generateSummary(anyList());
     }
 
     @Test
     void regenerate_updates_same_row() {
         entryService.add(ana, "li sobre OAuth");
-        when(gemini.gerarResumo(anyList()))
+        when(gemini.generateSummary(anyList()))
                 .thenReturn(new AiSummary("Um.", List.of()))
                 .thenReturn(new AiSummary("Dois.", List.of()));
 
@@ -204,7 +204,7 @@ class SummaryServiceTest {
     void regenerating_a_published_summary_marks_it_altered() {
         entryService.add(ana, "li sobre OAuth");
         published("Publicado.");
-        when(gemini.gerarResumo(anyList())).thenReturn(new AiSummary("Novo.", List.of()));
+        when(gemini.generateSummary(anyList())).thenReturn(new AiSummary("Novo.", List.of()));
 
         DailySummary s = service.generate(ana, false);
 
@@ -266,12 +266,11 @@ class SummaryServiceTest {
         assertThat(service.today(ana).orElseThrow().isAlteredAfterPublish()).isFalse();
     }
 
-    // Review Focus 5
 
     @Test
     void empty_themes_stay_empty_list() {
         entryService.add(ana, "li sobre OAuth");
-        when(gemini.gerarResumo(anyList())).thenReturn(new AiSummary("Resumo.", List.of()));
+        when(gemini.generateSummary(anyList())).thenReturn(new AiSummary("Resumo.", List.of()));
 
         DailySummary s = service.generate(ana, false);
 
@@ -281,7 +280,7 @@ class SummaryServiceTest {
     @Test
     void commas_inside_a_theme_do_not_split_it() {
         entryService.add(ana, "li sobre OAuth");
-        when(gemini.gerarResumo(anyList())).thenReturn(new AiSummary("Resumo.", List.of("oauth, pkce", "jwt")));
+        when(gemini.generateSummary(anyList())).thenReturn(new AiSummary("Resumo.", List.of("oauth, pkce", "jwt")));
 
         assertThat(SummaryService.themesOf(service.generate(ana, false))).containsExactly("oauth pkce", "jwt");
     }

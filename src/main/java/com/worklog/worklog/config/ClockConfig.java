@@ -5,10 +5,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
 
-/**
- * Relogio da aplicacao em UTC. O fuso de cada pessoa entra so no UserClock.
- * Ter o Clock como bean permite usar um relogio fixo nos testes.
- */
+/** Relógio em UTC. Como bean, os testes podem trocar por um relógio fixo. */
 @Configuration
 public class ClockConfig {
 

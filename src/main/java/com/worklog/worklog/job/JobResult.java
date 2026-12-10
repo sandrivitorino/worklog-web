@@ -1,5 +1,5 @@
 package com.worklog.worklog.job;
 
-/** Resultado de uma execucao do envio automatico (o agendador so registra; nada e sensivel). */
+/** Resultado de uma execução do envio automático. */
 public record JobResult(int published, int skipped, int failed) {
 }

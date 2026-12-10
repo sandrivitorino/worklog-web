@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class UserClockTest {
 
-    // 02:30 UTC do dia 25 = 23:30 do dia 24 em Sao Paulo (UTC-3)
+    // 02:30 UTC do dia 25 = 23:30 do dia 24 em São Paulo (UTC-3)
     private static final Instant INSTANTE = Instant.parse("2026-11-25T02:30:00Z");
 
     private final UserClock userClock = new UserClock(Clock.fixed(INSTANTE, ZoneOffset.UTC));

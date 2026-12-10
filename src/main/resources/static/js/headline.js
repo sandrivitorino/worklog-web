@@ -1,11 +1,11 @@
 /*
- * Titulo da tela de entrada. Mostra "Seu GitHub vazio mente.", troca uma vez para
- * "Voce nao parou. Seu GitHub parou." depois de ~3 s e depois alterna devagar (~6 s cada).
+ * Título da tela de entrada: começa em "Seu GitHub vazio mente.", troca para
+ * "Você não parou. Seu GitHub parou." depois de ~3 s e então alterna devagar (~6 s cada).
  *
  * Acessibilidade:
- * - a copia animada e decorativa (aria-hidden); o <h1> tem um texto fixo para leitores de tela;
- * - pausa com o mouse em cima do titulo, com o foco do teclado dentro da pagina e com a aba escondida;
- * - com "reduzir movimento" ligado no sistema, fica so a primeira frase, sem animacao.
+ * - a cópia animada é decorativa (aria-hidden); o <h1> tem um texto fixo para leitores de tela;
+ * - pausa com o mouse sobre o título, com o foco do teclado dentro da página e com a aba escondida;
+ * - com "reduzir movimento" ligado no sistema, fica só a primeira frase, sem animação.
  */
 (function () {
   'use strict';
@@ -51,7 +51,7 @@
   hoverArea.addEventListener('mouseenter', function () { setPaused('hover', true); });
   hoverArea.addEventListener('mouseleave', function () { setPaused('hover', false); });
 
-  // Quem navega pelo teclado (por exemplo, ate o botao "Entrar com GitHub") nao ve o titulo mudando.
+  // Quem navega pelo teclado (por exemplo, até o botão "Entrar com GitHub") não vê o título mudando.
   var main = document.querySelector('main') || document.body;
   main.addEventListener('focusin', function () { setPaused('focus', true); });
   main.addEventListener('focusout', function (e) {

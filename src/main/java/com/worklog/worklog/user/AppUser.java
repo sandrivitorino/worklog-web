@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalTime;
 
-/** Uma pessoa que entrou com GitHub. Nenhum token do GitHub fica guardado aqui. */
+/** Pessoa que entrou com GitHub. Nenhum token do GitHub é guardado aqui. */
 @Entity
 @Table(name = "app_user")
 public class AppUser {

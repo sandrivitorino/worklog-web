@@ -1,10 +1,6 @@
 package com.worklog.worklog.github;
 
-/**
- * O token da instalacao ainda vale, mas o repositorio escolhido nao esta mais acessivel (apagado, renomeado
- * ou tirado da instalacao): o GitHub responde 404 ao gravar o arquivo. Tentar de novo nao resolve; a pessoa
- * precisa escolher o repositorio outra vez.
- */
+/** O token vale, mas o repositório não (404 ao gravar): foi apagado, renomeado ou tirado da instalação. */
 public class RepoUnavailableException extends GitHubException {
 
     private final String repo;

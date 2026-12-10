@@ -40,16 +40,13 @@ public class SettingsService {
         user.setAutoPublish(s.autoPublish());
         user.setIncludeEntries(s.includeEntries());
         if (includeChanged) {
-            // O arquivo publicado hoje passa a ter (ou deixar de ter) os registros: precisa publicar de novo.
+            // O arquivo de hoje muda com essa opção, então precisa ser publicado de novo.
             summaries.markAltered(user, userClock.today(user));
         }
         return get(user);
     }
 
-    /**
-     * Horario so em multiplos de 15 minutos, porque o agendador roda a cada 15 minutos:
-     * um horario como 22:10 seria publicado de verdade as 22:15, o que confunde.
-     */
+    /** Horários de 15 em 15 minutos, no ritmo do agendador externo, e no máximo até 23:00. */
     private static void validate(Settings s) {
         if (s == null || s.zone() == null || s.publishTime() == null) {
             throw invalid("Preencha o fuso e o horário de publicação.");
@@ -63,8 +60,7 @@ public class SettingsService {
         if (t.getMinute() % 15 != 0 || t.getSecond() != 0 || t.getNano() != 0) {
             throw invalid("Escolha um horário em intervalos de 15 minutos (ex.: 22:00, 22:15).");
         }
-        // Ate 23:00: o agendador do GitHub atrasa as vezes, e uma execucao que passa da meia-noite
-        // ja cai no dia seguinte (o dia anterior nao seria publicado).
+        // Um atraso do agendador perto da meia-noite faria o dia virar antes da publicação.
         if (t.isAfter(LATEST_PUBLISH_TIME)) {
             throw invalid("Escolha um horário até 23:00, para dar tempo de publicar antes da meia-noite.");
         }

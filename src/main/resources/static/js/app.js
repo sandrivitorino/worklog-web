@@ -1,5 +1,5 @@
 /*
- * Tela principal do Worklog. Estado vindo da API; todo texto da pessoa entra na pagina por textContent
+ * Tela principal do Worklog. O estado vem da API; todo texto da pessoa entra na página por textContent
  * ou passa por esc() antes de virar HTML.
  */
 (function () {
@@ -65,7 +65,7 @@
 
     var days = (S.history && S.history.days) || [];
     var last = days.length - 1;
-    // 10 colunas de 7 dias (domingo em cima); hoje fica na ultima coluna, na linha do dia da semana
+    // 10 colunas de 7 dias (domingo em cima); hoje fica na última coluna, na linha do dia da semana
     var todayIdx = 63 + t.weekday;
     var h = '';
     for (var i = 0; i < 70; i++) {
@@ -220,7 +220,7 @@
     $('incl').checked = !!S.settings.includeEntries;
     var auto = $('auto');
     var times = [];
-    // ate 23:00 (o servidor recusa depois disso: o agendador pode atrasar e passar da meia-noite)
+    // até 23:00 (o servidor recusa depois disso: um atraso do agendador poderia passar da meia-noite)
     for (var h = 18; h <= 22; h++) ['00', '15', '30', '45'].forEach(function (mm) { times.push(h + ':' + mm); });
     times.push('23:00');
     if (times.indexOf(S.settings.publishTime) < 0) times.unshift(S.settings.publishTime);
@@ -292,7 +292,7 @@
     });
   }
 
-  /* ---------- acoes ---------- */
+  /* ---------- ações ---------- */
 
   function setBusy(b) { S.busy = b; renderSide(); }
 
@@ -479,14 +479,14 @@
 
   if (matchMedia('(max-width:819px)').matches) $('gh').open = false;
 
-  /* ---------- inicio ---------- */
+  /* ---------- início ---------- */
 
   var params = new URLSearchParams(location.search);
   reload(['me', 'entries', 'summary', 'settings', 'history']).then(function () {
     return S.me.installation === 'NO_REPO' ? loadRepos() : null;
   }).then(function () {
     render(true);
-    // No celular, quem ainda precisa conectar o repositorio comeca na aba onde esta esse cartao.
+    // No celular, quem ainda precisa conectar o repositório começa na aba onde está esse cartão.
     if (S.me.installation !== 'ACTIVE' && matchMedia('(max-width:819px)').matches) {
       document.querySelector('[data-tab=panel-side]').click();
     }

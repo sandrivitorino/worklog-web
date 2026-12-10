@@ -19,7 +19,7 @@ services:
     build: .
     env_file: .env
     environment:
-      # Dentro do compose o banco se chama "postgres", nao "localhost"
+      # Dentro do compose o banco se chama "postgres", não "localhost"
       DB_URL: jdbc:postgresql://postgres:5432/worklog
       COOKIE_SECURE: "false"
     ports:

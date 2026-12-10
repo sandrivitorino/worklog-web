@@ -23,7 +23,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** "Apagar minha conta": a politica de privacidade promete isso, entao o sistema precisa cumprir. */
+/** "Apagar minha conta": a politica de privacidade promete isso, então o sistema precisa cumprir. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

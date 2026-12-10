@@ -1,8 +1,8 @@
 /*
- * Chamadas a API do Worklog.
- * - CSRF: le o cookie XSRF-TOKEN e devolve o valor no cabecalho X-XSRF-TOKEN em toda chamada que muda dados.
- * - 401: a sessao acabou, volta para a entrada.
- * - Erro: vira ApiError com o codigo do servidor e uma mensagem em pt-BR para mostrar.
+ * Chamadas à API do Worklog.
+ * - CSRF: lê o cookie XSRF-TOKEN e devolve o valor no cabeçalho X-XSRF-TOKEN nas chamadas que mudam dados.
+ * - 401: a sessão acabou, volta para a entrada.
+ * - Erro: vira ApiError com o código do servidor e uma mensagem em pt-BR.
  */
 (function (global) {
   'use strict';
@@ -34,7 +34,7 @@
       method: method,
       headers: headers,
       credentials: 'same-origin',
-      // JSON.stringify monta o corpo: texto da pessoa nunca e concatenado em JSON
+      // JSON.stringify monta o corpo: o texto da pessoa nunca é concatenado em JSON
       body: body === undefined ? undefined : JSON.stringify(body)
     }).catch(function () {
       throw new ApiError('NETWORK', FALLBACK.NETWORK, 0);

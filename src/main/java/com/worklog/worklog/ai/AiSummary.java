@@ -2,6 +2,6 @@ package com.worklog.worklog.ai;
 
 import java.util.List;
 
-/** O que a IA devolve: um paragrafo de resumo e ate 5 temas curtos em minusculas. */
-public record AiSummary(String resumo, List<String> temas) {
+/** Resumo de um parágrafo e até 5 temas curtos, em minúsculas. */
+public record AiSummary(String summary, List<String> themes) {
 }

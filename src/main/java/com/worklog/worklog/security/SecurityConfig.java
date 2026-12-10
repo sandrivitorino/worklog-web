@@ -18,21 +18,14 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationSu
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 /**
- * Regras de acesso:
- * - paginas publicas: entrada, privacidade, CSS/JS e o fluxo de login do GitHub;
- * - /internal/**: so o agendador, com o segredo no cabecalho (sem sessao e sem CSRF);
- * - o resto exige login. Na API, sem login a resposta e 401 em JSON; nas paginas, redireciona para a entrada.
- *
- * CSRF: o navegador recebe o token no cookie XSRF-TOKEN e o JavaScript devolve no cabecalho X-XSRF-TOKEN.
- * Um site malicioso consegue fazer o navegador enviar o cookie de sessao, mas nao consegue ler o XSRF-TOKEN.
+ * Páginas públicas: entrada, privacidade, estáticos e o fluxo de login. /internal/** exige o segredo do
+ * agendador. O resto exige login: 401 em JSON na API, redirecionamento para a entrada nas páginas.
+ * CSRF no modo SPA: token no cookie XSRF-TOKEN, devolvido pelo JavaScript no cabeçalho X-XSRF-TOKEN.
  */
 @Configuration
 public class SecurityConfig {
 
-    /**
-     * O token OAuth da pessoa fica so na sessao do servidor (memoria), nunca no banco, e some no logout.
-     * O padrao do Spring guardaria num mapa em memoria que sobrevive ao logout.
-     */
+    /** Token OAuth só na sessão, para sumir no logout (o padrão do Spring guarda num mapa que sobrevive a ele). */
     @Bean
     OAuth2AuthorizedClientRepository authorizedClientRepository() {
         return new HttpSessionOAuth2AuthorizedClientRepository();

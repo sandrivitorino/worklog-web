@@ -34,7 +34,7 @@ class HistoryServiceTest {
     static class FixedClock {
         @Bean
         Clock clock() {
-            return Clock.fixed(Instant.parse("2026-11-24T21:00:00Z"), ZoneOffset.UTC); // 18:00 em Sao Paulo
+            return Clock.fixed(Instant.parse("2026-11-24T21:00:00Z"), ZoneOffset.UTC); // 18:00 em São Paulo
         }
     }
 

@@ -1,4 +1,4 @@
-/* Cores, fontes e pecas comuns as paginas do Worklog. Tema claro por padrao; escuro com fundo #1F2020. */
+/* Cores, fontes e pecas comuns as páginas do Worklog. Tema claro por padrão; escuro com fundo #1F2020. */
 :root{
   color-scheme:light;
   --bg:#F3F5FB; --surface:#fff; --surface-2:#F6F8FD; --line:#DFE5F2; --text:#121A33; --muted:#5C6889;

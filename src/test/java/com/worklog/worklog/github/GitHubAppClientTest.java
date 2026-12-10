@@ -87,7 +87,7 @@ class GitHubAppClientTest {
         return "{\"commit\":{\"sha\":\"" + sha + "\"}}";
     }
 
-    // --- token de instalacao ---
+    // --- token de instalação ---
 
     @Test
     void installation_token_uses_a_signed_jwt_from_the_app() {
@@ -144,7 +144,7 @@ class GitHubAppClientTest {
                 .hasMessageContaining("openssl pkcs8");
     }
 
-    // Review Focus 3: instalacao removida ou revogada.
+    // Instalação removida ou revogada.
 
     @Test
     void token_401_means_installation_revoked() {
@@ -262,7 +262,7 @@ class GitHubAppClientTest {
         server.verify();
     }
 
-    // Review Focus 4: arquivo mudou no GitHub enquanto isso.
+    // Arquivo mudou no GitHub enquanto isso.
 
     @Test
     void conflict_refetches_sha_and_retries_once() {
@@ -294,7 +294,7 @@ class GitHubAppClientTest {
         server.verify();
     }
 
-    /** Revisao final: repositorio apagado, renomeado ou tirado da instalacao responde 404 no PUT. */
+    /** Repositório apagado, renomeado ou tirado da instalação responde 404 no PUT. */
     @Test
     void put_404_means_the_repository_is_gone() {
         expectToken();

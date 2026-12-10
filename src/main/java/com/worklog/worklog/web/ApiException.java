@@ -2,10 +2,7 @@ package com.worklog.worklog.web;
 
 import org.springframework.http.HttpStatus;
 
-/**
- * Erro de regra de negocio com status HTTP, codigo estavel (para o JavaScript decidir o que mostrar)
- * e mensagem em pt-BR que pode ir direto para a tela. Os services lancam; o ApiExceptionHandler responde.
- */
+/** Erro de regra de negócio: status HTTP, código estável para o front-end e mensagem pronta para a tela. */
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;

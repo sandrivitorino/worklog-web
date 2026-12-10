@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @org.springframework.test.context.bean.override.mockito.MockitoBean(types = com.worklog.worklog.summary.SummaryService.class)
 class EntryServiceTest {
 
-    /** 02:30 UTC do dia 25 = 23:30 do dia 24 em Sao Paulo. */
+    /** 02:30 UTC do dia 25 = 23:30 do dia 24 em São Paulo. */
     static final Instant AGORA = Instant.parse("2026-11-25T02:30:00Z");
 
     @TestConfiguration
@@ -129,7 +129,7 @@ class EntryServiceTest {
         assertThat(service.today(ana)).isEmpty();
     }
 
-    // Review Focus 2: virada do dia.
+    // Virada do dia.
 
     @Test
     void entry_at_0230_utc_belongs_to_previous_local_day() {

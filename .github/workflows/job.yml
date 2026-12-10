@@ -1,9 +1,12 @@
-# Agendador do envio automatico: a cada 15 minutos chama o endpoint protegido do Worklog.
-# Isso tambem "acorda" a hospedagem gratuita, que dorme sem trafego.
+# Acorda o Worklog e dispara o envio automático a cada 15 minutos.
+# O app também faz essa verificação sozinho a cada 5 minutos enquanto está no ar; esta chamada existe
+# para hospedagens gratuitas que dormem sem tráfego.
+#
 # Configure em Settings > Secrets and variables > Actions:
-#   - variavel APP_URL (ex.: https://worklog.exemplo.com)
+#   - variável APP_URL (ex.: https://worklog.exemplo.com)
 #   - segredo JOB_SECRET (o mesmo valor de WORKLOG_JOB_SECRET no servidor)
-name: Envio automatico
+# Sem APP_URL, o workflow não roda (por exemplo, enquanto o app só existe na sua máquina).
+name: Envio automático
 
 on:
   schedule:
@@ -18,6 +21,7 @@ concurrency:
 
 jobs:
   run:
+    if: ${{ vars.APP_URL != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -25,8 +29,8 @@ jobs:
         env:
           APP_URL: ${{ vars.APP_URL }}
           JOB_SECRET: ${{ secrets.JOB_SECRET }}
-        # O segredo vai so no cabecalho (nunca na URL) e nao aparece no log.
-        # --retry da tempo para a hospedagem acordar.
+        # O segredo vai só no cabeçalho (nunca na URL) e não aparece no log.
+        # --retry dá tempo para a hospedagem acordar.
         run: |
           curl -fsS --retry 3 --retry-delay 20 --retry-all-errors --max-time 120 \
             -X POST "$APP_URL/internal/jobs/run" \

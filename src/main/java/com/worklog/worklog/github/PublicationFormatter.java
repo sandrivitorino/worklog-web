@@ -7,16 +7,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * Monta o arquivo do dia (logs/AAAA/MM/AAAA-MM-DD.md). O arquivo e sempre gerado inteiro a partir dos dados,
- * entao publicar de novo nunca duplica texto.
- *
- * Todo texto do usuario (e da IA) passa por escape de &, < e >: assim um "</details>" ou "<script>"
- * aparece escrito na pagina, em vez de virar HTML e quebrar o arquivo.
+ * Monta o arquivo do dia (logs/AAAA/MM/AAAA-MM-DD.md), sempre inteiro, para que publicar de novo não duplique
+ * texto. O texto da pessoa e da IA passa por escape de &, < e >, para não virar HTML.
  */
 @Component
 public class PublicationFormatter {
 
-    // Nomes fixos em vez de Locale: o resultado nao muda com a versao do JDK.
+    // Nomes fixos: com Locale, o texto poderia mudar entre versões do JDK.
     private static final String[] WEEKDAYS = {"Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"};
     private static final String[] MONTHS = {"janeiro", "fevereiro", "março", "abril", "maio", "junho",
             "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"};
@@ -64,7 +61,7 @@ public class PublicationFormatter {
         return base + " (" + String.join(", ", themes.subList(0, Math.min(2, themes.size()))) + ")";
     }
 
-    /** Tema vira uma palavra-chave curta: sem crase (fecharia o `codigo`) e sem quebra de linha. */
+    /** Tema numa linha só e sem crase, que fecharia o trecho de código. */
     private static String cleanTheme(String theme) {
         return oneLine(theme == null ? "" : theme.replace("`", ""));
     }

@@ -10,7 +10,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 
-/** Um registro do dia ("hoje li sobre APIs REST"). O dia e calculado no fuso da pessoa ao salvar. */
+/** Um registro do dia. O dia é calculado no fuso da pessoa, no momento em que ela salva. */
 @Entity
 @Table(name = "entry")
 public class Entry {

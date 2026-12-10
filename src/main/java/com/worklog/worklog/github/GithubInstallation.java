@@ -9,7 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Instalacao do GitHub App de uma pessoa (uma por pessoa) e o repositorio escolhido para os logs. */
+/** A instalação do GitHub App de cada pessoa (uma por pessoa) e o repositório escolhido. */
 @Entity
 @Table(name = "github_installation")
 public class GithubInstallation {
@@ -24,7 +24,7 @@ public class GithubInstallation {
     @Column(name = "installation_id", nullable = false)
     private long installationId;
 
-    /** "dono/nome"; nulo ate a pessoa escolher. */
+    /** "dono/nome"; nulo até a pessoa escolher. */
     @Column(name = "repo_full_name", length = 200)
     private String repoFullName;
 

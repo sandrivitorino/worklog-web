@@ -23,7 +23,7 @@ public class GeminiService {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiService.class);
 
-    static final int MAX_TEMAS = 5;
+    static final int MAX_THEMES = 5;
 
     private static final String PROMPT =
             "Resuma as atividades abaixo em um único parágrafo curto, profissional e direto, em português, "
@@ -31,10 +31,7 @@ public class GeminiService {
                     + "No campo \"temas\", liste de 1 a 5 temas técnicos curtos, em minúsculas, "
                     + "com hífen no lugar de espaços (ex.: \"oauth\", \"github-apps\").\n\n";
 
-    /**
-     * Pede ao Gemini uma resposta em JSON com este formato. O modelo passa a devolver
-     * {"resumo": "...", "temas": [...]} em vez de texto livre.
-     */
+    /** Pede a resposta em JSON neste formato: {"resumo": "...", "temas": [...]}. */
     private static final Map<String, Object> GENERATION_CONFIG = Map.of(
             "responseMimeType", "application/json",
             "responseSchema", Map.of(
@@ -60,32 +57,28 @@ public class GeminiService {
         this.model = model;
     }
 
-    /**
-     * Gera o resumo e os temas a partir dos registros do dia.
-     *
-     * @throws AiSummaryException se a API falhar ou devolver algo que nao e o JSON esperado
-     */
-    public AiSummary gerarResumo(List<String> registros) {
-        StringBuilder texto = new StringBuilder(PROMPT);
-        registros.forEach(r -> texto.append("- ").append(r).append("\n"));
+    /** @throws AiSummaryException se a API falhar ou não devolver o JSON esperado */
+    public AiSummary generateSummary(List<String> entries) {
+        StringBuilder prompt = new StringBuilder(PROMPT);
+        entries.forEach(e -> prompt.append("- ").append(e).append("\n"));
 
-        // O corpo e montado como objeto e serializado pelo Jackson: o texto do usuario nunca e concatenado no JSON.
+        // Serializado pelo Jackson: o texto da pessoa nunca é concatenado no JSON.
         Map<String, Object> body = Map.of(
-                "contents", List.of(Map.of("parts", List.of(Map.of("text", texto.toString())))),
+                "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt.toString())))),
                 "generationConfig", GENERATION_CONFIG);
 
         GeminiResponse response;
         try {
             response = restClient.post()
                     .uri("/models/{model}:generateContent", model)
-                    // A chave vai no cabecalho, e nao na URL, para nao aparecer em logs de requisicao.
+                    // Chave no cabeçalho, não na URL, para não aparecer em logs.
                     .header("x-goog-api-key", apiKey)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
                     .body(GeminiResponse.class);
         } catch (RestClientResponseException e) {
-            log.warn("Gemini respondeu {}: {}", e.getStatusCode(), e.getResponseBodyAsString());
+            log.warn("Gemini respondeu {}", e.getStatusCode());
             if (e.getStatusCode().isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)) {
                 throw new AiSummaryException("Limite de uso da IA atingido. Tente novamente em alguns minutos.", e);
             }
@@ -95,30 +88,30 @@ public class GeminiService {
             throw new AiSummaryException("Não foi possível falar com a IA. Tente novamente mais tarde.", e);
         }
 
-        return interpretar(extrairTexto(response));
+        return parse(extractText(response));
     }
 
-    private static AiSummary interpretar(String json) {
-        ResumoJson parsed;
+    private static AiSummary parse(String json) {
+        SummaryJson parsed;
         try {
-            parsed = JSON.readValue(json, ResumoJson.class);
+            parsed = JSON.readValue(json, SummaryJson.class);
         } catch (JacksonException e) {
-            log.warn("Gemini devolveu um texto que nao e o JSON esperado");
+            log.warn("Gemini devolveu um texto que não é o JSON esperado");
             throw new AiSummaryException("A IA devolveu uma resposta num formato inesperado.", e);
         }
         if (parsed == null || parsed.resumo() == null || parsed.resumo().isBlank()) {
             throw new AiSummaryException("A IA devolveu um resumo vazio.");
         }
-        List<String> temas = parsed.temas() == null ? List.of() : parsed.temas().stream()
+        List<String> themes = parsed.temas() == null ? List.of() : parsed.temas().stream()
                 .filter(Objects::nonNull)
                 .map(t -> t.strip().toLowerCase(Locale.ROOT))
                 .filter(t -> !t.isEmpty())
-                .limit(MAX_TEMAS)
+                .limit(MAX_THEMES)
                 .toList();
-        return new AiSummary(parsed.resumo().strip(), temas);
+        return new AiSummary(parsed.resumo().strip(), themes);
     }
 
-    private static String extrairTexto(GeminiResponse response) {
+    private static String extractText(GeminiResponse response) {
         if (response == null || response.candidates() == null || response.candidates().isEmpty()) {
             throw new AiSummaryException("A IA devolveu uma resposta vazia.");
         }
@@ -133,8 +126,9 @@ public class GeminiService {
         return text.trim();
     }
 
+    /** Campos em português porque são os nomes pedidos ao modelo no esquema. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record ResumoJson(String resumo, List<String> temas) {
+    record SummaryJson(String resumo, List<String> temas) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

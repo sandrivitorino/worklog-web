@@ -18,11 +18,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * CSRF como o navegador faz: recebe o cookie XSRF-TOKEN numa resposta comum e devolve o valor no cabecalho.
+ * CSRF como o navegador faz: recebe o cookie XSRF-TOKEN numa resposta comum e devolve o valor no cabeçalho.
  *
- * Contexto proprio (propriedade extra) de proposito: o csrf() do spring-security-test troca, para sempre,
- * o repositorio de tokens do CsrfFilter por um que nao grava cookie. Num contexto compartilhado com testes
- * que usam csrf(), este teste passaria ou falharia conforme a ordem de execucao.
+ * Contexto próprio (propriedade extra) de propósito: o csrf() do spring-security-test troca, para sempre,
+ * o repositório de tokens do CsrfFilter por um que não grava cookie. Num contexto compartilhado com testes
+ * que usam csrf(), este teste passaria ou falharia conforme a ordem de execução.
  */
 @SpringBootTest(properties = "worklog.test.context=csrf-browser-flow")
 @AutoConfigureMockMvc

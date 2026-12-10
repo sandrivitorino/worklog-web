@@ -33,18 +33,15 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Rascunho do resumo do dia. A IA e chamada so quando a pessoa pede (ou pelo job), com limite diario
- * porque a cota gratuita do Gemini e dividida entre todo mundo. Se a IA falhar, o rascunho anterior fica
- * como estava e a pessoa pode usar a lista simples dos registros.
- *
- * Le os registros direto do EntryRepository (e nao do EntryService) para nao criar dependencia circular:
- * o EntryService chama markAltered daqui.
+ * Rascunho e publicação do resumo do dia. A IA tem limite diário porque a cota gratuita do Gemini é dividida
+ * entre todos; se ela falhar, o rascunho anterior fica e a pessoa pode usar a lista simples.
+ * Lê os registros direto do EntryRepository porque o EntryService já depende deste service (markAltered).
  */
 @Service
 public class SummaryService {
 
     public static final int AI_QUOTA_PER_DAY = 3;
-    /** Igual a coluna daily_summary.text: a lista simples de 50 registros de 2000 caracteres cabe. */
+    /** Tamanho da coluna daily_summary.text: cabe a lista simples de 50 registros de 2000 caracteres. */
     public static final int MAX_TEXT = 120000;
 
     private final DailySummaryRepository summaries;
@@ -78,20 +75,15 @@ public class SummaryService {
     }
 
     /**
-     * Publica o resumo de hoje no repositorio da pessoa.
-     *
-     * Tudo acontece numa transacao que segura a trava da linha do resumo (SELECT ... FOR UPDATE). Se chegar
-     * uma segunda chamada (clique duplo, ou o job ao mesmo tempo), ela espera; quando entra, ve o resumo ja
-     * publicado e responde "ja estava em dia", sem um segundo commit.
-     *
-     * Erros do GitHub nao desfazem a transacao: nada e gravado antes da chamada ao GitHub, e assim o que vem
-     * antes (por exemplo o rascunho gerado pelo job e a cota da IA) e o que vem no tratamento do erro (instalacao
-     * marcada como quebrada) ficam gravados. O resumo e os registros nao mudam.
+     * Publica o resumo de hoje segurando a trava da linha (SELECT ... FOR UPDATE). Uma segunda chamada ao mesmo
+     * tempo (clique duplo ou o job) espera e, ao entrar, encontra o resumo já publicado: não há segundo commit.
+     * Erros do GitHub não desfazem a transação, para manter o rascunho gerado pelo job, a cota da IA e a
+     * instalação marcada como quebrada.
      */
     @Transactional(noRollbackFor = GitHubException.class)
     public PublishOutcome publish(AppUser u, boolean confirmFirst) {
         LocalDate day = userClock.today(u);
-        DailySummary summary = lockedSummary(u.getId(), day)
+        DailySummary summary = summaries.findByUserIdAndDayForUpdate(u.getId(), day)
                 .filter(s -> s.getText() != null && !s.getText().isBlank())
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "NO_SUMMARY",
                         "Gere ou escreva o resumo antes de publicar."));
@@ -104,7 +96,7 @@ public class SummaryService {
                     "Confira a prévia e confirme a sua primeira publicação.");
         }
         GithubInstallation installation = installations.of(u)
-                .orElseThrow(() -> noInstallation());
+                .orElseThrow(SummaryService::noInstallation);
         if (installation.getStatus() == InstallationStatus.BROKEN) {
             throw new ApiException(HttpStatus.CONFLICT, "INSTALLATION_BROKEN",
                     "O Worklog perdeu o acesso ao seu repositório. Instale o app de novo e escolha o repositório.");
@@ -141,11 +133,6 @@ public class SummaryService {
         return new PublishOutcome(result.commitSha(), false);
     }
 
-    /** Ponto unico onde a linha e lida para publicar (com trava). */
-    private java.util.Optional<DailySummary> lockedSummary(Long userId, LocalDate day) {
-        return summaries.findByUserIdAndDayForUpdate(userId, day);
-    }
-
     private List<EntryLine> entryLines(AppUser u, LocalDate day) {
         ZoneId zone = ZoneId.of(u.getZone());
         return entries.findByUserIdAndDayOrderByCreatedAtAscIdAsc(u.getId(), day).stream()
@@ -164,10 +151,9 @@ public class SummaryService {
     }
 
     /**
-     * Usado pelo job: garante um rascunho para hoje. Se ja existe texto (inclusive editado pela pessoa), fica.
-     * Senao tenta a IA e, se ela falhar ou a cota acabar, usa a lista simples. A troca acontece aqui dentro
-     * (chamada interna, sem passar pelo proxy transacional), entao a falha da IA nao marca a transacao
-     * do job para ser desfeita.
+     * Usado pelo job: garante um rascunho para hoje sem sobrescrever texto existente. Tenta a IA e, se falhar,
+     * usa a lista simples. A troca fica aqui dentro, numa chamada que não passa pelo proxy transacional, para a
+     * falha da IA não marcar a transação do job como rollback-only.
      */
     @Transactional
     public void ensureDraftForJob(AppUser u) {
@@ -204,15 +190,15 @@ public class SummaryService {
             }
             AiSummary ai;
             try {
-                ai = gemini.gerarResumo(texts);
+                ai = gemini.generateSummary(texts);
             } catch (AiSummaryException e) {
-                // Nada foi alterado: o rascunho anterior continua e a tentativa nao conta na cota.
+                // Nada muda: o rascunho anterior continua e a tentativa não conta na cota.
                 throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_UNAVAILABLE", e.getMessage());
             }
             today.increment();
             usage.save(today);
-            text = ai.resumo();
-            themes = ai.temas();
+            text = ai.summary();
+            themes = ai.themes();
         }
 
         DailySummary summary = summaries.findByUserIdAndDay(u.getId(), day).orElseGet(() -> new DailySummary(u.getId(), day));
@@ -249,7 +235,7 @@ public class SummaryService {
         return usage.findById(new AiUsage.Key(u.getId(), userClock.today(u))).map(AiUsage::getCount).orElse(0);
     }
 
-    /** Algo do dia mudou depois de publicar: a tela mostra "Alterado" e o job publica de novo. */
+    /** Algo do dia mudou depois de publicado: a tela mostra "Alterado" e o job publica de novo. */
     @Transactional
     public void markAltered(AppUser u, LocalDate day) {
         summaries.findByUserIdAndDay(u.getId(), day)
@@ -264,7 +250,7 @@ public class SummaryService {
         return Arrays.stream(s.getThemes().split(",")).map(String::strip).filter(t -> !t.isEmpty()).toList();
     }
 
-    /** Publicado continua publicado, mas marcado como alterado; rascunho ou falha voltam a ser rascunho. */
+    /** Publicado continua publicado, mas marcado como alterado; o resto vira rascunho. */
     private static void applyChange(DailySummary summary) {
         if (summary.getStatus() == SummaryStatus.PUBLISHED) {
             summary.setAlteredAfterPublish(true);
@@ -273,7 +259,7 @@ public class SummaryService {
         }
     }
 
-    /** Guardado como "a,b,c": virgula dentro de um tema vira espaco para nao partir o tema em dois. */
+    /** Guardado como "a,b,c": vírgula dentro de um tema vira espaço. */
     private static String joinThemes(List<String> themes) {
         return String.join(",", themes.stream().map(t -> t.replace(',', ' ').replaceAll("\\s+", " ").strip())
                 .filter(t -> !t.isEmpty()).toList());

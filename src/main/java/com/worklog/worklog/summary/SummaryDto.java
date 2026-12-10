@@ -2,10 +2,7 @@ package com.worklog.worklog.summary;
 
 import java.util.List;
 
-/**
- * Resumo de hoje como a tela recebe. status: NONE (ainda nao existe), DRAFT, PUBLISHED ou FAILED;
- * altered = publicado e depois alterado (a tela mostra "Alterado").
- */
+/** Resumo de hoje para a tela. status: NONE, DRAFT ou PUBLISHED; altered = publicado e depois alterado. */
 public record SummaryDto(String text, List<String> themes, String status, boolean altered,
                          int quotaUsed, int quotaMax, String commitSha) {
 

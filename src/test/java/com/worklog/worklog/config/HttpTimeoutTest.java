@@ -18,8 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Chamadas ao Gemini e ao GitHub acontecem dentro de transacoes (e, ao publicar, segurando a trava da linha).
- * Sem timeout, uma conexao travada prenderia a conexao do banco e a trava para sempre.
+ * Chamadas ao Gemini e ao GitHub acontecem dentro de transações (e, ao publicar, segurando a trava da linha).
+ * Sem timeout, uma conexão travada prenderia a conexão do banco e a trava para sempre.
  */
 class HttpTimeoutTest {
 

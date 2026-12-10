@@ -8,10 +8,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
 
-/**
- * Quem esta logado. Os services recebem o AppUser daqui, e toda consulta e filtrada por ele:
- * o id nunca vem da requisicao, entao ninguem consegue agir em nome de outra pessoa.
- */
+/** A pessoa logada. O id vem da sessão, nunca da requisição, então ninguém age em nome de outra pessoa. */
 @Component
 public class CurrentUser {
 
@@ -24,7 +21,7 @@ public class CurrentUser {
     public AppUser get() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !(auth.getPrincipal() instanceof OAuth2User principal)) {
-            throw new AuthenticationCredentialsNotFoundException("Ninguem logado.");
+            throw new AuthenticationCredentialsNotFoundException("Ninguém logado.");
         }
         Long githubId = githubId(principal);
         if (githubId == null) {

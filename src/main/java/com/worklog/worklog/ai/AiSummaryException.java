@@ -1,6 +1,6 @@
 package com.worklog.worklog.ai;
 
-/** Lancada quando nao foi possivel gerar o resumo com a IA. A mensagem pode ser mostrada ao usuario. */
+/** A IA não conseguiu gerar o resumo. A mensagem pode ir direto para a tela. */
 public class AiSummaryException extends RuntimeException {
 
     public AiSummaryException(String message) {

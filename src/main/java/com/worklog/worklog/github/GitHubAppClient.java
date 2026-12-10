@@ -1,6 +1,7 @@
 package com.worklog.worklog.github;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,13 +27,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Fala com a API do GitHub como GitHub App.
- *
- * Como funciona o acesso: o app assina um JWT curto (10 min) com a sua chave privada e troca esse JWT por um
- * token da instalacao da pessoa, que vale cerca de 1 hora e so enxerga o repositorio que ela escolheu.
- * Nenhum token fica guardado: um token novo e pedido a cada publicacao.
- *
- * Tokens e a chave nunca vao para logs nem para mensagens de erro.
+ * Cliente da API do GitHub como GitHub App. O app assina um JWT de 10 minutos com a chave privada e troca por
+ * um token da instalação, que vale cerca de 1 hora. Um token novo é pedido a cada uso; nenhum é guardado.
+ * Tokens e a chave nunca vão para logs.
  */
 @Component
 public class GitHubAppClient {
@@ -47,8 +44,8 @@ public class GitHubAppClient {
     private final String privateKeyPem;
     private final Clock clock;
 
-    private volatile PrivateKey privateKey; // lida no primeiro uso (o app sobe mesmo sem chave configurada)
-    private volatile Long botUserId;        // id do usuario "<slug>[bot]", buscado uma vez
+    private volatile PrivateKey privateKey; // lida no primeiro uso: o app sobe mesmo sem chave
+    private volatile Long botUserId;        // id do usuário "<slug>[bot]", buscado uma vez
 
     public GitHubAppClient(RestClient.Builder builder,
                            @Value("${github.app.id}") String appId,
@@ -66,13 +63,7 @@ public class GitHubAppClient {
         this.clock = clock;
     }
 
-    // ------------------------------------------------------------------ tokens
-
-    /**
-     * Pede um token novo para a instalacao.
-     *
-     * @throws InstallationRevokedException se o GitHub responder 401 ou 404 (app removido ou acesso revogado)
-     */
+    /** @throws InstallationRevokedException se o GitHub responder 401 ou 404 */
     public String installationToken(long installationId) {
         try {
             TokenResponse body = rest.post()
@@ -86,17 +77,17 @@ public class GitHubAppClient {
             return body.token();
         } catch (RestClientResponseException e) {
             if (e.getStatusCode().isSameCodeAs(HttpStatus.UNAUTHORIZED) || e.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
-                log.warn("GitHub recusou o token da instalacao {}: {}", installationId, e.getStatusCode());
+                log.warn("GitHub recusou o token da instalação {}: {}", installationId, e.getStatusCode());
                 throw new InstallationRevokedException(
                         "O Worklog perdeu o acesso ao seu repositório. Instale o app de novo e escolha o repositório.", e);
             }
-            throw falha("pedir o token da instalacao " + installationId, e);
+            throw failure("pedir o token da instalação " + installationId, e);
         } catch (RestClientException e) {
-            throw falha("pedir o token da instalacao " + installationId, e);
+            throw failure("pedir o token da instalação " + installationId, e);
         }
     }
 
-    /** JWT RS256 do app: iss = id do app, iat = agora - 60 s (tolerancia de relogio), exp = iat + 10 min. */
+    /** JWT RS256: iss = id do app, iat = agora - 60 s (tolerância de relógio), exp = iat + 10 min. */
     String appJwt() {
         long now = clock.instant().getEpochSecond();
         Map<String, Object> claims = new LinkedHashMap<>();
@@ -126,7 +117,7 @@ public class GitHubAppClient {
         return key;
     }
 
-    /** Aceita PEM PKCS#8. Variaveis de ambiente as vezes trazem "\n" escrito: isso vira quebra de linha. */
+    /** PEM em PKCS#8. Um "\n" escrito, comum em variáveis de ambiente, vira quebra de linha. */
     static PrivateKey parsePrivateKey(String pem) {
         String text = pem == null ? "" : pem.replace("\\n", "\n");
         if (text.contains("BEGIN RSA PRIVATE KEY")) {
@@ -145,9 +136,7 @@ public class GitHubAppClient {
         }
     }
 
-    // ------------------------------------------------------------------ listas
-
-    /** Repositorios ("dono/nome") que a instalacao enxerga. */
+    /** Repositórios ("dono/nome") que a instalação enxerga. */
     public List<String> listInstallationRepos(long installationId) {
         String token = installationToken(installationId);
         List<String> repos = new ArrayList<>();
@@ -165,15 +154,11 @@ public class GitHubAppClient {
                 }
             }
         } catch (RestClientException e) {
-            throw falha("listar os repositorios da instalacao " + installationId, e);
+            throw failure("listar os repositórios da instalação " + installationId, e);
         }
     }
 
-    /**
-     * Instalacoes que o token da propria pessoa enxerga (GET /user/installations), com a conta dona de cada uma.
-     * A lista inclui instalacoes de organizacoes das quais ela participa; quem decide o que aceitar e o
-     * InstallationService.
-     */
+    /** Instalações que o token da pessoa enxerga (GET /user/installations), incluindo as de organizações. */
     public List<UserInstallation> listUserInstallations(String userAccessToken) {
         List<UserInstallation> found = new ArrayList<>();
         try {
@@ -192,16 +177,11 @@ public class GitHubAppClient {
                 }
             }
         } catch (RestClientException e) {
-            throw falha("listar as instalacoes da pessoa", e);
+            throw failure("listar as instalações da pessoa", e);
         }
     }
 
-    // ------------------------------------------------------------------ publicacao
-
-    /**
-     * Cria ou substitui o arquivo inteiro. Se o arquivo mudou no GitHub entre a leitura e a escrita (409),
-     * busca o sha novo e tenta uma unica vez mais.
-     */
+    /** Cria ou substitui o arquivo inteiro. Em conflito de sha (409), busca o sha atual e tenta mais uma vez. */
     public PublishResult upsertFile(long installationId, String repoFullName, PublicationDoc doc, CommitAuthor author) {
         String[] repo = splitRepo(repoFullName);
         String token = installationToken(installationId);
@@ -215,11 +195,11 @@ public class GitHubAppClient {
                 throw repoGone(repoFullName, e);
             }
             if (!e.getStatusCode().isSameCodeAs(HttpStatus.CONFLICT)) {
-                throw falha("publicar " + doc.path() + " em " + repoFullName, e);
+                throw failure("publicar " + doc.path() + " em " + repoFullName, e);
             }
             log.info("Conflito ao publicar {} em {}; tentando de novo com o sha atual", doc.path(), repoFullName);
         } catch (RestClientException e) {
-            throw falha("publicar " + doc.path() + " em " + repoFullName, e);
+            throw failure("publicar " + doc.path() + " em " + repoFullName, e);
         }
 
         String freshSha = currentSha(token, repo, doc.path());
@@ -229,14 +209,14 @@ public class GitHubAppClient {
             if (e.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
                 throw repoGone(repoFullName, e);
             }
-            throw falha("publicar " + doc.path() + " em " + repoFullName + " (segunda tentativa)", e);
+            throw failure("publicar " + doc.path() + " em " + repoFullName + " (segunda tentativa)", e);
         } catch (RestClientException e) {
-            throw falha("publicar " + doc.path() + " em " + repoFullName + " (segunda tentativa)", e);
+            throw failure("publicar " + doc.path() + " em " + repoFullName + " (segunda tentativa)", e);
         }
     }
 
     private PublishResult put(String token, String[] repo, PublicationDoc doc, CommitAuthor author, String message, String sha) {
-        // Montado como mapa e serializado pelo Jackson: texto do usuario nunca e concatenado no JSON.
+        // Serializado pelo Jackson: o texto nunca é concatenado no JSON.
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("message", message);
         body.put("content", Base64.getEncoder().encodeToString(doc.content().getBytes(StandardCharsets.UTF_8)));
@@ -256,7 +236,7 @@ public class GitHubAppClient {
         return new PublishResult(response.commit().sha());
     }
 
-    /** sha atual do arquivo, ou null se ele ainda nao existe. Qualquer outro erro interrompe (nada e criado). */
+    /** sha atual do arquivo, ou null se ele não existe. Outros erros interrompem a publicação. */
     private String currentSha(String token, String[] repo, String path) {
         try {
             FileResponse file = withPath(rest.get(), repo, path)
@@ -268,16 +248,13 @@ public class GitHubAppClient {
             if (e.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
                 return null;
             }
-            throw falha("ler " + path, e);
+            throw failure("ler " + path, e);
         } catch (RestClientException e) {
-            throw falha("ler " + path, e);
+            throw failure("ler " + path, e);
         }
     }
 
-    /**
-     * Cada pedaco do caminho vai como variavel separada: uma "/" dentro de uma variavel seria codificada
-     * como %2F, e qualquer caractere especial e codificado em vez de mudar a URL.
-     */
+    /** Cada pedaço do caminho vira uma variável da URL, para ser codificado (uma "/" na variável viraria %2F). */
     private static <S extends RestClient.RequestHeadersSpec<S>> S withPath(
             RestClient.RequestHeadersUriSpec<S> spec, String[] repo, String path) {
         String[] segments = path.split("/");
@@ -300,7 +277,7 @@ public class GitHubAppClient {
         return parts;
     }
 
-    /** Linha que mostra que o commit foi feito pelo app. O e-mail do bot leva o id do usuario "<slug>[bot]". */
+    /** Linha que mostra que o commit veio do app. O e-mail do bot leva o id do usuário "<slug>[bot]". */
     private String coAuthorLine() {
         String botLogin = slug + "[bot]";
         Long id = botUserId();
@@ -320,21 +297,20 @@ public class GitHubAppClient {
                 return user.id();
             }
         } catch (RestClientException e) {
-            log.warn("Nao foi possivel buscar o id do bot {}[bot]; usando e-mail sem id", slug);
+            log.warn("Não foi possível buscar o id do bot {}[bot]; usando e-mail sem id", slug);
         }
         return null;
     }
 
-    /** 404 ao gravar: o token vale, mas o repositorio nao (apagado, renomeado ou fora da instalacao). */
     private static RepoUnavailableException repoGone(String repoFullName, RestClientException e) {
-        log.warn("GitHub respondeu 404 ao gravar em {}: repositorio indisponivel", repoFullName);
+        log.warn("GitHub respondeu 404 ao gravar em {}: repositório indisponível", repoFullName);
         return new RepoUnavailableException(repoFullName, e);
     }
 
-    private static GitHubException falha(String acao, RestClientException e) {
-        // So o status vai para o log: corpo e cabecalhos podem conter dados sensiveis.
+    private static GitHubException failure(String action, RestClientException e) {
+        // Só o status vai para o log: corpo e cabeçalhos podem ter dados sensíveis.
         String status = e instanceof RestClientResponseException r ? r.getStatusCode().toString() : e.getClass().getSimpleName();
-        log.warn("GitHub falhou ao {}: {}", acao, status);
+        log.warn("GitHub falhou ao {}: {}", action, status);
         return new GitHubException("Não consegui publicar no GitHub agora. Tente novamente mais tarde.", e);
     }
 
@@ -351,7 +327,7 @@ public class GitHubAppClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Repo(@com.fasterxml.jackson.annotation.JsonProperty("full_name") String fullName) {
+    record Repo(@JsonProperty("full_name") String fullName) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

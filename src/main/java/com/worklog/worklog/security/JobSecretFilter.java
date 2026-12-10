@@ -16,11 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 /**
- * Protege /internal/** (o agendador do GitHub Actions chama POST /internal/jobs/run).
- *
- * O segredo vem no cabecalho X-Job-Secret e e comparado com MessageDigest.isEqual, que leva o mesmo tempo
- * para qualquer valor errado. Uma comparacao comum (equals) para no primeiro caractere diferente, e medir
- * esse tempo permitiria adivinhar o segredo aos poucos.
+ * Protege /internal/**. O segredo do cabeçalho X-Job-Secret é comparado com MessageDigest.isEqual, em tempo
+ * constante, para o tempo de resposta não revelar quantos caracteres estavam certos.
  */
 public class JobSecretFilter extends OncePerRequestFilter {
 
@@ -42,7 +39,7 @@ public class JobSecretFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String given = request.getHeader(HEADER);
-        // Segredo vazio na configuracao nunca libera nada.
+        // Sem segredo configurado, nada passa.
         if (secret.length == 0 || given == null
                 || !MessageDigest.isEqual(secret, given.getBytes(StandardCharsets.UTF_8))) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -50,7 +47,7 @@ public class JobSecretFilter extends OncePerRequestFilter {
             response.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"message\":\"Segredo do agendador ausente ou incorreto.\"}");
             return;
         }
-        // Autentica so esta requisicao (nada vai para a sessao).
+        // Autentica só esta requisição; nada vai para a sessão.
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 "agendador", null, AuthorityUtils.createAuthorityList(ROLE)));

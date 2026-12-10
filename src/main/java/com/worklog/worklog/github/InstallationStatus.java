@@ -1,6 +1,6 @@
 package com.worklog.worklog.github;
 
-/** ACTIVE: da para publicar. BROKEN: o GitHub recusou (app removido ou acesso revogado). */
+/** ACTIVE: dá para publicar. BROKEN: o GitHub recusou a instalação. */
 public enum InstallationStatus {
     ACTIVE, BROKEN
 }
